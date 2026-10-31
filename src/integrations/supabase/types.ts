@@ -14,13 +14,427 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      bids: {
+        Row: {
+          bid: number
+          check_in: string
+          check_out: string
+          created_at: string
+          expires: string
+          guest_id: string
+          guests: number
+          id: number
+          listing_id: number
+          parent: number | null
+          policy_version: number | null
+          price: number | null
+          round: number
+          status: string
+          thread: number | null
+        }
+        Insert: {
+          bid: number
+          check_in: string
+          check_out: string
+          created_at?: string
+          expires: string
+          guest_id: string
+          guests: number
+          id?: number
+          listing_id: number
+          parent?: number | null
+          policy_version?: number | null
+          price?: number | null
+          round?: number
+          status: string
+          thread?: number | null
+        }
+        Update: {
+          bid?: number
+          check_in?: string
+          check_out?: string
+          created_at?: string
+          expires?: string
+          guest_id?: string
+          guests?: number
+          id?: number
+          listing_id?: number
+          parent?: number | null
+          policy_version?: number | null
+          price?: number | null
+          round?: number
+          status?: string
+          thread?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bids_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bookings: {
+        Row: {
+          bid_id: number
+          cancel: string
+          check_in: string
+          check_out: string
+          cleaning: number
+          created_at: string
+          fee: number
+          guest_id: string
+          host_phone: string
+          id: number
+          intl_fee: number
+          listing_id: number
+          nights: number
+          price: number
+          ref: string
+          status: string
+          total: number
+        }
+        Insert: {
+          bid_id: number
+          cancel: string
+          check_in: string
+          check_out: string
+          cleaning: number
+          created_at?: string
+          fee: number
+          guest_id: string
+          host_phone: string
+          id?: number
+          intl_fee?: number
+          listing_id: number
+          nights: number
+          price: number
+          ref: string
+          status: string
+          total: number
+        }
+        Update: {
+          bid_id?: number
+          cancel?: string
+          check_in?: string
+          check_out?: string
+          cleaning?: number
+          created_at?: string
+          fee?: number
+          guest_id?: string
+          host_phone?: string
+          id?: number
+          intl_fee?: number
+          listing_id?: number
+          nights?: number
+          price?: number
+          ref?: string
+          status?: string
+          total?: number
+        }
+        Relationships: []
+      }
+      decisions: {
+        Row: {
+          audit: Json | null
+          bid_id: number
+          by: string
+          created_at: string
+          id: number
+          outcome: string
+          price: number | null
+          reasons: Json | null
+        }
+        Insert: {
+          audit?: Json | null
+          bid_id: number
+          by: string
+          created_at?: string
+          id?: number
+          outcome: string
+          price?: number | null
+          reasons?: Json | null
+        }
+        Update: {
+          audit?: Json | null
+          bid_id?: number
+          by?: string
+          created_at?: string
+          id?: number
+          outcome?: string
+          price?: number | null
+          reasons?: Json | null
+        }
+        Relationships: []
+      }
+      holds: {
+        Row: {
+          bid_id: number
+          check_in: string
+          check_out: string
+          expires: string
+          listing_id: number
+        }
+        Insert: {
+          bid_id: number
+          check_in: string
+          check_out: string
+          expires: string
+          listing_id: number
+        }
+        Update: {
+          bid_id?: number
+          check_in?: string
+          check_out?: string
+          expires?: string
+          listing_id?: number
+        }
+        Relationships: []
+      }
+      host_phones: {
+        Row: {
+          phone: string
+        }
+        Insert: {
+          phone: string
+        }
+        Update: {
+          phone?: string
+        }
+        Relationships: []
+      }
+      ledger: {
+        Row: {
+          account: string
+          amount: number
+          created_at: string
+          dir: string
+          id: number
+          ref: string
+          txn: string
+        }
+        Insert: {
+          account: string
+          amount: number
+          created_at?: string
+          dir: string
+          id?: number
+          ref: string
+          txn: string
+        }
+        Update: {
+          account?: string
+          amount?: number
+          created_at?: string
+          dir?: string
+          id?: number
+          ref?: string
+          txn?: string
+        }
+        Relationships: []
+      }
+      listings: {
+        Row: {
+          area: string
+          bedrooms: number
+          blurb: string
+          cancel: string
+          capacity: number
+          city: string
+          cleaning: number
+          host_phone: string
+          id: number
+          list_price: number
+          paused: boolean
+          status: string
+          title: string
+        }
+        Insert: {
+          area: string
+          bedrooms: number
+          blurb?: string
+          cancel: string
+          capacity: number
+          city: string
+          cleaning?: number
+          host_phone: string
+          id?: number
+          list_price: number
+          paused?: boolean
+          status?: string
+          title: string
+        }
+        Update: {
+          area?: string
+          bedrooms?: number
+          blurb?: string
+          cancel?: string
+          capacity?: number
+          city?: string
+          cleaning?: number
+          host_phone?: string
+          id?: number
+          list_price?: number
+          paused?: boolean
+          status?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      otps: {
+        Row: {
+          exp: string
+          h: string
+          phone: string
+          salt: string
+          sent: string
+          tries: number
+        }
+        Insert: {
+          exp: string
+          h: string
+          phone: string
+          salt: string
+          sent?: string
+          tries?: number
+        }
+        Update: {
+          exp?: string
+          h?: string
+          phone?: string
+          salt?: string
+          sent?: string
+          tries?: number
+        }
+        Relationships: []
+      }
+      payments: {
+        Row: {
+          amount: number
+          booking_id: number | null
+          created_at: string
+          id: number
+          method: string
+          ref: string
+          status: string
+        }
+        Insert: {
+          amount: number
+          booking_id?: number | null
+          created_at?: string
+          id?: number
+          method: string
+          ref: string
+          status: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: number | null
+          created_at?: string
+          id?: number
+          method?: string
+          ref?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      payouts: {
+        Row: {
+          amount: number
+          booking_id: number
+          host_phone: string
+          id: number
+          scheduled: string
+          status: string
+        }
+        Insert: {
+          amount: number
+          booking_id: number
+          host_phone: string
+          id?: number
+          scheduled: string
+          status: string
+        }
+        Update: {
+          amount?: number
+          booking_id?: number
+          host_phone?: string
+          id?: number
+          scheduled?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      pricing_policies: {
+        Row: {
+          auto_accept: boolean
+          auto_counter: boolean
+          band: number
+          floor: number
+          listing_id: number
+          review_wide: boolean
+          version: number
+        }
+        Insert: {
+          auto_accept?: boolean
+          auto_counter?: boolean
+          band?: number
+          floor: number
+          listing_id: number
+          review_wide?: boolean
+          version?: number
+        }
+        Update: {
+          auto_accept?: boolean
+          auto_counter?: boolean
+          band?: number
+          floor?: number
+          listing_id?: number
+          review_wide?: boolean
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_policies_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          phone: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          name?: string
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      listing_available: {
+        Args: { _ci: string; _co: string; _lid: number; _skip?: number }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
