@@ -46,7 +46,7 @@ const randHex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].ma
 /* ---------------- sign-in (phone code) ---------------- */
 
 export const requestCode = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone: string }) => z.object({ phone: z.string().max(40) }).parse(d))
+  .validator((d: { phone: string }) => z.object({ phone: z.string().max(40) }).parse(d))
   .handler(async ({ data }) => {
     const phone = normPhone(data.phone);
     if (!phone) return fail("invalid_phone");
@@ -60,7 +60,7 @@ export const requestCode = createServerFn({ method: "POST" })
   });
 
 export const verifyCode = createServerFn({ method: "POST" })
-  .inputValidator((d: { phone: string; code: string; name?: string }) =>
+  .validator((d: { phone: string; code: string; name?: string }) =>
     z.object({ phone: z.string().max(40), code: z.string().max(10), name: z.string().max(40).optional() }).parse(d))
   .handler(async ({ data }) => {
     const phone = normPhone(data.phone);
@@ -118,7 +118,7 @@ export type ListingView = Awaited<ReturnType<typeof listingView>>;
 
 const searchSchema = z.object({ city: z.string().max(60).optional(), check_in: isoDate.optional(), check_out: isoDate.optional(), guests: z.number().int().min(1).max(50).optional() });
 export const searchListings = createServerFn({ method: "GET" })
-  .inputValidator((d: z.infer<typeof searchSchema>) => searchSchema.parse(d))
+  .validator((d: z.infer<typeof searchSchema>) => searchSchema.parse(d))
   .handler(async ({ data }) => {
     const { data: rows } = await publicDb().from("listings").select(LISTING_COLS).order("id");
     const out: ListingView[] = [];
@@ -133,7 +133,7 @@ export const searchListings = createServerFn({ method: "GET" })
   });
 
 export const getListing = createServerFn({ method: "GET" })
-  .inputValidator((d: { id: number; check_in?: string | undefined; check_out?: string | undefined }) =>
+  .validator((d: { id: number; check_in?: string | undefined; check_out?: string | undefined }) =>
     z.object({ id: z.number().int(), check_in: isoDate.optional(), check_out: isoDate.optional() }).parse(d))
   .handler(async ({ data }) => {
     const { data: l } = await publicDb().from("listings").select(LISTING_COLS).eq("id", data.id).maybeSingle();
@@ -177,7 +177,7 @@ async function hold(db: Db, b: BidRow, price: number) {
 const bidSchema = z.object({ listing_id: z.number().int(), check_in: isoDate, check_out: isoDate, guests: z.number().int().min(1).max(50), price: z.number().int().min(0).max(100_000_000), parent: z.number().int().optional() });
 export const placeBid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: z.infer<typeof bidSchema>) => bidSchema.parse(d))
+  .validator((d: z.infer<typeof bidSchema>) => bidSchema.parse(d))
   .handler(async ({ data, context }) => {
     const u = await caller(context.userId);
     if (!u) return fail("unauthorized");
@@ -227,7 +227,7 @@ async function mine(db: Db, userId: string, id: number) {
 
 export const getBid = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: number }) => z.object({ id: z.number().int() }).parse(d))
+  .validator((d: { id: number }) => z.object({ id: z.number().int() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const b = await mine(db, context.userId, data.id);
@@ -236,7 +236,7 @@ export const getBid = createServerFn({ method: "GET" })
 
 export const acceptCounter = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: number }) => z.object({ id: z.number().int() }).parse(d))
+  .validator((d: { id: number }) => z.object({ id: z.number().int() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const b = await mine(db, context.userId, data.id);
@@ -264,7 +264,7 @@ function nextBusinessDay(d = new Date()) {
 
 export const payBid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: number; method: "card" | "bank" | "intl"; fail?: boolean }) =>
+  .validator((d: { id: number; method: "card" | "bank" | "intl"; fail?: boolean }) =>
     z.object({ id: z.number().int(), method: z.enum(["card", "bank", "intl"]), fail: z.boolean().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin();
@@ -322,7 +322,7 @@ export const listBookings = createServerFn({ method: "GET" })
 
 export const confirmArrival = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: number }) => z.object({ id: z.number().int() }).parse(d))
+  .validator((d: { id: number }) => z.object({ id: z.number().int() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await admin();
     const { data: k } = await db.from("bookings").select("*").eq("id", data.id).eq("guest_id", context.userId).maybeSingle();
@@ -362,7 +362,7 @@ export const hostBids = createServerFn({ method: "GET" })
 
 export const answerBid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: number; action: "accept" | "counter" | "decline"; price?: number | undefined }) =>
+  .validator((d: { id: number; action: "accept" | "counter" | "decline"; price?: number | undefined }) =>
     z.object({ id: z.number().int(), action: z.enum(["accept", "counter", "decline"]), price: z.number().int().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const u = await caller(context.userId);
