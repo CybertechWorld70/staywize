@@ -10,33 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HostRouteImport } from './routes/host'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as TripsRouteImport } from './routes/trips'
+import { Route as BIdRouteImport } from './routes/b.$id'
+import { Route as BidIdRouteImport } from './routes/bid.$id'
+import { Route as DoneRefRouteImport } from './routes/done.$ref'
+import { Route as LIdRouteImport } from './routes/l.$id'
+import { Route as PayIdRouteImport } from './routes/pay.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HostRoute = HostRouteImport.update({
+  id: '/host',
+  path: '/host',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TripsRoute = TripsRouteImport.update({
+  id: '/trips',
+  path: '/trips',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BIdRoute = BIdRouteImport.update({
+  id: '/b/$id',
+  path: '/b/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BidIdRoute = BidIdRouteImport.update({
+  id: '/bid/$id',
+  path: '/bid/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DoneRefRoute = DoneRefRouteImport.update({
+  id: '/done/$ref',
+  path: '/done/$ref',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LIdRoute = LIdRouteImport.update({
+  id: '/l/$id',
+  path: '/l/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayIdRoute = PayIdRouteImport.update({
+  id: '/pay/$id',
+  path: '/pay/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/host': typeof HostRoute
+  '/login': typeof LoginRoute
+  '/trips': typeof TripsRoute
+  '/b/$id': typeof BIdRoute
+  '/bid/$id': typeof BidIdRoute
+  '/done/$ref': typeof DoneRefRoute
+  '/l/$id': typeof LIdRoute
+  '/pay/$id': typeof PayIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/host': typeof HostRoute
+  '/login': typeof LoginRoute
+  '/trips': typeof TripsRoute
+  '/b/$id': typeof BIdRoute
+  '/bid/$id': typeof BidIdRoute
+  '/done/$ref': typeof DoneRefRoute
+  '/l/$id': typeof LIdRoute
+  '/pay/$id': typeof PayIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/host': typeof HostRoute
+  '/login': typeof LoginRoute
+  '/trips': typeof TripsRoute
+  '/b/$id': typeof BIdRoute
+  '/bid/$id': typeof BidIdRoute
+  '/done/$ref': typeof DoneRefRoute
+  '/l/$id': typeof LIdRoute
+  '/pay/$id': typeof PayIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/host'
+    | '/login'
+    | '/trips'
+    | '/b/$id'
+    | '/bid/$id'
+    | '/done/$ref'
+    | '/l/$id'
+    | '/pay/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/host'
+    | '/login'
+    | '/trips'
+    | '/b/$id'
+    | '/bid/$id'
+    | '/done/$ref'
+    | '/l/$id'
+    | '/pay/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/host'
+    | '/login'
+    | '/trips'
+    | '/b/$id'
+    | '/bid/$id'
+    | '/done/$ref'
+    | '/l/$id'
+    | '/pay/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HostRoute: typeof HostRoute
+  LoginRoute: typeof LoginRoute
+  TripsRoute: typeof TripsRoute
+  BIdRoute: typeof BIdRoute
+  BidIdRoute: typeof BidIdRoute
+  DoneRefRoute: typeof DoneRefRoute
+  LIdRoute: typeof LIdRoute
+  PayIdRoute: typeof PayIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +156,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/host': {
+      id: '/host'
+      path: '/host'
+      fullPath: '/host'
+      preLoaderRoute: typeof HostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trips': {
+      id: '/trips'
+      path: '/trips'
+      fullPath: '/trips'
+      preLoaderRoute: typeof TripsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/b/$id': {
+      id: '/b/$id'
+      path: '/b/$id'
+      fullPath: '/b/$id'
+      preLoaderRoute: typeof BIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bid/$id': {
+      id: '/bid/$id'
+      path: '/bid/$id'
+      fullPath: '/bid/$id'
+      preLoaderRoute: typeof BidIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/done/$ref': {
+      id: '/done/$ref'
+      path: '/done/$ref'
+      fullPath: '/done/$ref'
+      preLoaderRoute: typeof DoneRefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/l/$id': {
+      id: '/l/$id'
+      path: '/l/$id'
+      fullPath: '/l/$id'
+      preLoaderRoute: typeof LIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/$id': {
+      id: '/pay/$id'
+      path: '/pay/$id'
+      fullPath: '/pay/$id'
+      preLoaderRoute: typeof PayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HostRoute: HostRoute,
+  LoginRoute: LoginRoute,
+  TripsRoute: TripsRoute,
+  BIdRoute: BIdRoute,
+  BidIdRoute: BidIdRoute,
+  DoneRefRoute: DoneRefRoute,
+  LIdRoute: LIdRoute,
+  PayIdRoute: PayIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
