@@ -3,7 +3,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabase as publicClient } from "@/integrations/supabase/client";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 import { breakdown, intlCardFee, naira } from "./money";
 import { decide, nightsOf } from "./rules";
 
@@ -14,6 +15,14 @@ const HOLD = 1800, COUNTER = 7200, REVIEW = 43200; // seconds
 type Fail = { ok: false; error: string; reasons?: string[] };
 const fail = (error: string, reasons?: string[]): Fail => ({ ok: false, error, reasons });
 
+// Publishable-key client for public reads (live listings, availability); created per request, no session.
+function publicDb() {
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
+  return createClient<Database>(process.env.SUPABASE_URL!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (i, init) => { const h = new Headers(init?.headers); if (h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(i, { ...init, headers: h }); } },
+  });
+}
 const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
 const today = () => new Date().toISOString().slice(0, 10);
 const inSecs = (s: number) => new Date(Date.now() + s * 1000).toISOString();
@@ -98,7 +107,7 @@ type ListingRow = { id: number; title: string; area: string; city: string; bedro
 async function listingView(l: ListingRow, ci?: string, co?: string) {
   const v = { ...l, accepts_bids: !l.paused, available: true, nights: 0, total_at_list: 0 };
   if (ci && co && nightsOf(ci, co) > 0) {
-    const { data } = await publicClient.rpc("listing_available", { _lid: l.id, _ci: ci, _co: co });
+    const { data } = await publicDb().rpc("listing_available", { _lid: l.id, _ci: ci, _co: co });
     v.available = !!data;
     v.nights = nightsOf(ci, co);
     v.total_at_list = v.nights * l.list_price + l.cleaning;
@@ -111,7 +120,7 @@ const searchSchema = z.object({ city: z.string().max(60).optional(), check_in: i
 export const searchListings = createServerFn({ method: "GET" })
   .inputValidator((d: z.infer<typeof searchSchema>) => searchSchema.parse(d))
   .handler(async ({ data }) => {
-    const { data: rows } = await publicClient.from("listings").select(LISTING_COLS).order("id");
+    const { data: rows } = await publicDb().from("listings").select(LISTING_COLS).order("id");
     const out: ListingView[] = [];
     for (const l of (rows ?? []) as ListingRow[]) {
       if (data.city && !`${l.city} ${l.area}`.toLowerCase().includes(data.city.toLowerCase())) continue;
@@ -127,7 +136,7 @@ export const getListing = createServerFn({ method: "GET" })
   .inputValidator((d: { id: number; check_in?: string; check_out?: string }) =>
     z.object({ id: z.number().int(), check_in: isoDate.optional(), check_out: isoDate.optional() }).parse(d))
   .handler(async ({ data }) => {
-    const { data: l } = await publicClient.from("listings").select(LISTING_COLS).eq("id", data.id).maybeSingle();
+    const { data: l } = await publicDb().from("listings").select(LISTING_COLS).eq("id", data.id).maybeSingle();
     return l ? await listingView(l as ListingRow, data.check_in, data.check_out) : null;
   });
 
