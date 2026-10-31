@@ -41,6 +41,7 @@ function ResultPage() {
   async function accept() {
     const r = await acceptCounter({ data: { id: +id } });
     if (!r.ok) { toast.error(errMsg(r)); qc.invalidateQueries({ queryKey: ["bid", +id] }); return; }
+    await qc.invalidateQueries({ queryKey: ["bid", +id] });
     nav({ to: "/pay/$id", params: { id } });
   }
 
