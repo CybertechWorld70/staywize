@@ -1,0 +1,2 @@
+revoke select on public.listings from anon, authenticated;
+grant select (id, title, area, city, bedrooms, capacity, cleaning, cancel, status, blurb, list_price, paused) on public.listings to anon, authenticated;
