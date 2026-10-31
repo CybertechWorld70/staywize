@@ -1,0 +1,13 @@
+[
+  {"capability":"code","source":"Flask app.py + static/index.html","outcome":"migrate","status":"in_progress","next_action":"Rebuild as TanStack routes + server functions"},
+  {"capability":"rules engine + money","source":"staywize/rules.py, money.py","outcome":"migrate","status":"in_progress","next_action":"Port to TypeScript with ported unit tests"},
+  {"capability":"schema","source":"SQLite SCHEMA in app.py","outcome":"migrate","status":"in_progress","next_action":"Recreate in Lovable Cloud"},
+  {"capability":"records","source":"SQLite file (not included)","outcome":"migrate","status":"pending","next_action":"Demo listings seeded; ask for real data export after preview"},
+  {"capability":"auth identities","source":"Phone OTP + JWT (users table)","outcome":"migrate","status":"in_progress","next_action":"Phone OTP (demo code on screen) backed by Lovable Cloud accounts; no user export provided"},
+  {"capability":"authorization","source":"is_host flag, guest-owned bids","outcome":"migrate","status":"in_progress","next_action":"Server-side checks; host by phone"},
+  {"capability":"payments","source":"Simulated (Paystack stage 2)","outcome":"migrate","status":"in_progress","next_action":"Keep simulated checkout + double-entry ledger"},
+  {"capability":"SMS/WhatsApp OTP","source":"Not implemented (stage 2)","outcome":"accepted_absent","status":"accepted","next_action":"none"},
+  {"capability":"public endpoints/webhooks/schedules","source":"none","outcome":"none","status":"accepted","next_action":"none"},
+  {"capability":"secrets","source":"SECRET_KEY, DEV_OTP, SIMULATED_PAYMENTS","outcome":"migrate","status":"in_progress","next_action":"Cloud handles sessions; demo flags as constants"},
+  {"capability":"verification","source":"tests/","outcome":"migrate","status":"pending","next_action":"Run ported tests + end-to-end flow"}
+]
