@@ -19,7 +19,7 @@ describe("money", () => {
     expect([b.successFee, b.hostPayout]).toEqual([naira(23_520), naira(285_480)]);
   });
   it("per-night payouts", () => {
-    for (const [p, out] of [[132_050, 121_486], [118_150, 108_698], [111_500, 102_580]]) expect(breakdown(1, naira(p)).hostPayout).toBe(naira(out));
+    for (const [p, out] of [[132_050, 121_486], [118_150, 108_698], [111_500, 102_580]] as const) expect(breakdown(1, naira(p)).hostPayout).toBe(naira(out));
   });
   it("checkout total and international card fee", () => {
     const b = breakdown(3, naira(111_500), naira(15_000));
@@ -79,7 +79,7 @@ describe("rules", () => {
   it("combined reduction cap 30%", () => {
     const p: PricingPolicy = { listPrice: naira(200_000), floor: naira(100_000), bandPct: 0, capPct: 30, losDiscounts: [[7, 20]], lastMinutePct: 20, lastMinuteDays: 60 };
     const d = decide(p, bid(70_000, 7));
-    expect([d.audit.discount_pct, d.outcome]).toEqual([30, "accepted"]);
+    expect([d.audit["discount_pct"], d.outcome]).toEqual([30, "accepted"]);
     expect(decide(p, bid(69_900, 7)).outcome).toBe("declined");
   });
   it("auto-accept off sends to host", () => {

@@ -12,13 +12,13 @@ export const DEMO_OTP = true; // stage 1: login code shown on screen (no SMS pro
 export const SIMULATED_PAYMENTS = true; // stage 1: no real money moves
 const HOLD = 1800, COUNTER = 7200, REVIEW = 43200; // seconds
 
-type Fail = { ok: false; error: string; reasons?: string[] };
+type Fail = { ok: false; error: string; reasons?: string[] | undefined };
 const fail = (error: string, reasons?: string[]): Fail => ({ ok: false, error, reasons });
 
 // Publishable-key client for public reads (live listings, availability); created per request, no session.
 function publicDb() {
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY!;
-  return createClient<Database>(process.env.SUPABASE_URL!, key, {
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  return createClient<Database>(process.env["SUPABASE_URL"]!, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (i, init) => { const h = new Headers(init?.headers); if (h.get("Authorization") === `Bearer ${key}`) h.delete("Authorization"); h.set("apikey", key); return fetch(i, { ...init, headers: h }); } },
   });
@@ -53,7 +53,7 @@ export const requestCode = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: r } = await db.from("otps").select("sent").eq("phone", phone).maybeSingle();
     if (r && Date.now() - Date.parse(r.sent) < 60_000) return fail("wait");
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, "0");
     const salt = randHex(16);
     await db.from("otps").upsert({ phone, salt, h: await sha256(salt + code), exp: inSecs(300), tries: 0, sent: new Date().toISOString() });
     return { ok: true as const, dev_code: DEMO_OTP ? code : undefined };
@@ -133,7 +133,7 @@ export const searchListings = createServerFn({ method: "GET" })
   });
 
 export const getListing = createServerFn({ method: "GET" })
-  .inputValidator((d: { id: number; check_in?: string; check_out?: string }) =>
+  .inputValidator((d: { id: number; check_in?: string | undefined; check_out?: string | undefined }) =>
     z.object({ id: z.number().int(), check_in: isoDate.optional(), check_out: isoDate.optional() }).parse(d))
   .handler(async ({ data }) => {
     const { data: l } = await publicDb().from("listings").select(LISTING_COLS).eq("id", data.id).maybeSingle();
@@ -284,7 +284,7 @@ export const payBid = createServerFn({ method: "POST" })
     }
     const { data: l } = await db.from("listings").select("host_phone,cleaning,cancel").eq("id", b.listing_id).single();
     const bd = breakdown(v.nights, v.nightly, l!.cleaning);
-    const ref = "SW-" + (100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+    const ref = "SW-" + (100000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 900000));
     const { data: k, error } = await db.from("bookings").insert({
       ref, bid_id: b.id, guest_id: context.userId, listing_id: b.listing_id, host_phone: l!.host_phone, check_in: b.check_in, check_out: b.check_out,
       nights: v.nights, price: v.nightly, cleaning: l!.cleaning, total: bd.guestTotal, fee: bd.successFee, intl_fee: intl, status: "confirmed", cancel: l!.cancel,
@@ -309,10 +309,13 @@ export const listBookings = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const u = await caller(context.userId);
     if (!u) return [];
-    const { data } = await u.db.from("bookings").select("*, listings(title,area)")
+    const { data } = await u.db.from("bookings").select("*")
       .or(`guest_id.eq.${u.id},host_phone.eq.${u.phone}`).order("id", { ascending: false });
-    return (data ?? []).map(({ host_phone: _h, guest_id, listings, ...k }) => ({
-      ...k, title: (listings as { title: string } | null)?.title ?? "", area: (listings as { area: string } | null)?.area ?? "",
+    const ids = [...new Set((data ?? []).map((k) => k.listing_id))];
+    const { data: ls } = ids.length ? await u.db.from("listings").select("id,title,area").in("id", ids) : { data: [] };
+    const byId = new Map((ls ?? []).map((l) => [l.id, l]));
+    return (data ?? []).map(({ host_phone: _h, guest_id, ...k }) => ({
+      ...k, title: byId.get(k.listing_id)?.title ?? "", area: byId.get(k.listing_id)?.area ?? "",
       role: guest_id === u.id ? ("guest" as const) : ("host" as const),
     }));
   });
@@ -359,7 +362,7 @@ export const hostBids = createServerFn({ method: "GET" })
 
 export const answerBid = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { id: number; action: "accept" | "counter" | "decline"; price?: number }) =>
+  .inputValidator((d: { id: number; action: "accept" | "counter" | "decline"; price?: number | undefined }) =>
     z.object({ id: z.number().int(), action: z.enum(["accept", "counter", "decline"]), price: z.number().int().optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const u = await caller(context.userId);

@@ -4,7 +4,7 @@ import { fmt } from "./money";
 
 export const N = fmt;
 
-export const MSG: Record<string, string> = {
+export const MSG = {
   below_minimum_booking_value: "Bookings must be at least ₦100,000 in total. Add a night or raise your price.",
   dates_unavailable: "Those dates were just taken. Try other dates.",
   bid_limit: "You have reached today’s bid limit for this stay. Try other dates or stays, or come back tomorrow.",
@@ -22,8 +22,8 @@ export const MSG: Record<string, string> = {
   rebid_not_allowed: "You can only raise your price once, and it must be higher than your last one.",
   invalid_counter: "Your counter must be above the guest’s bid and no higher than your list price.",
   signin_failed: "We couldn’t sign you in. Please try again.",
-};
-export const errMsg = (r: { error: string; reasons?: string[] }) =>
+} as Record<string, string> & { invalid_dates: string; below_minimum_booking_value: string };
+export const errMsg = (r: { error: string; reasons?: string[] | undefined }) =>
   (r.reasons?.[0] && MSG[r.reasons[0]]) || MSG[r.error] || "Something went wrong. Please try again.";
 
 export const CANCEL: Record<string, string> = {
