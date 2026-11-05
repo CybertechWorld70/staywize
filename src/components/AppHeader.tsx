@@ -7,7 +7,7 @@ function Brand() {
   return (
     <Link to="/" aria-label="StayWize home" className="flex items-center gap-2 text-primary">
       <Compass className="size-7" strokeWidth={2.2} />
-      <span className="font-display text-[28px] font-bold leading-none tracking-tight">staywise.</span>
+      <span className="font-display text-[28px] font-bold leading-none tracking-tight">staywize.</span>
     </Link>
   );
 }
