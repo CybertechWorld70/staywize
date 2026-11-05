@@ -21,6 +21,8 @@ export const MSG = {
   bidding_paused: "This host has paused bidding. You can still book at the list price later.",
   rebid_not_allowed: "You can only raise your price once, and it must be higher than your last one.",
   invalid_counter: "Your counter must be above the guest’s bid and no higher than your list price.",
+  messaging_unavailable: "We couldn’t send your code right now. Please try again in a few minutes.",
+  payment_unavailable: "Payments are unavailable right now. Please try again shortly.",
   signin_failed: "We couldn’t sign you in. Please try again.",
 } as Record<string, string> & { invalid_dates: string; below_minimum_booking_value: string };
 export const errMsg = (r: { error: string; reasons?: string[] | undefined }) =>

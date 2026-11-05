@@ -195,13 +195,19 @@ export type Database = {
       }
       host_phones: {
         Row: {
+          account_name: string | null
           phone: string
+          recipient_code: string | null
         }
         Insert: {
+          account_name?: string | null
           phone: string
+          recipient_code?: string | null
         }
         Update: {
+          account_name?: string | null
           phone?: string
+          recipient_code?: string | null
         }
         Relationships: []
       }
@@ -313,6 +319,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number
+          bid_id: number | null
           booking_id: number | null
           created_at: string
           id: number
@@ -322,6 +329,7 @@ export type Database = {
         }
         Insert: {
           amount: number
+          bid_id?: number | null
           booking_id?: number | null
           created_at?: string
           id?: number
@@ -331,6 +339,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          bid_id?: number | null
           booking_id?: number | null
           created_at?: string
           id?: number

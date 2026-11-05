@@ -18,6 +18,9 @@ import { Route as BidIdRouteImport } from './routes/bid.$id'
 import { Route as DoneRefRouteImport } from './routes/done.$ref'
 import { Route as LIdRouteImport } from './routes/l.$id'
 import { Route as PayIdRouteImport } from './routes/pay.$id'
+import { Route as ApiPublicPayoutsRunRouteImport } from './routes/api/public/payouts/run'
+import { Route as ApiPublicPaystackReturnRouteImport } from './routes/api/public/paystack/return'
+import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +67,22 @@ const PayIdRoute = PayIdRouteImport.update({
   path: '/pay/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPayoutsRunRoute = ApiPublicPayoutsRunRouteImport.update({
+  id: '/api/public/payouts/run',
+  path: '/api/public/payouts/run',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaystackReturnRoute = ApiPublicPaystackReturnRouteImport.update({
+  id: '/api/public/paystack/return',
+  path: '/api/public/paystack/return',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaystackWebhookRoute =
+  ApiPublicPaystackWebhookRouteImport.update({
+    id: '/api/public/paystack/webhook',
+    path: '/api/public/paystack/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +94,9 @@ export interface FileRoutesByFullPath {
   '/done/$ref': typeof DoneRefRoute
   '/l/$id': typeof LIdRoute
   '/pay/$id': typeof PayIdRoute
+  '/api/public/payouts/run': typeof ApiPublicPayoutsRunRoute
+  '/api/public/paystack/return': typeof ApiPublicPaystackReturnRoute
+  '/api/public/paystack/webhook': typeof ApiPublicPaystackWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +108,9 @@ export interface FileRoutesByTo {
   '/done/$ref': typeof DoneRefRoute
   '/l/$id': typeof LIdRoute
   '/pay/$id': typeof PayIdRoute
+  '/api/public/payouts/run': typeof ApiPublicPayoutsRunRoute
+  '/api/public/paystack/return': typeof ApiPublicPaystackReturnRoute
+  '/api/public/paystack/webhook': typeof ApiPublicPaystackWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +123,9 @@ export interface FileRoutesById {
   '/done/$ref': typeof DoneRefRoute
   '/l/$id': typeof LIdRoute
   '/pay/$id': typeof PayIdRoute
+  '/api/public/payouts/run': typeof ApiPublicPayoutsRunRoute
+  '/api/public/paystack/return': typeof ApiPublicPaystackReturnRoute
+  '/api/public/paystack/webhook': typeof ApiPublicPaystackWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +139,9 @@ export interface FileRouteTypes {
     | '/done/$ref'
     | '/l/$id'
     | '/pay/$id'
+    | '/api/public/payouts/run'
+    | '/api/public/paystack/return'
+    | '/api/public/paystack/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +153,9 @@ export interface FileRouteTypes {
     | '/done/$ref'
     | '/l/$id'
     | '/pay/$id'
+    | '/api/public/payouts/run'
+    | '/api/public/paystack/return'
+    | '/api/public/paystack/webhook'
   id:
     | '__root__'
     | '/'
@@ -133,6 +167,9 @@ export interface FileRouteTypes {
     | '/done/$ref'
     | '/l/$id'
     | '/pay/$id'
+    | '/api/public/payouts/run'
+    | '/api/public/paystack/return'
+    | '/api/public/paystack/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +182,9 @@ export interface RootRouteChildren {
   DoneRefRoute: typeof DoneRefRoute
   LIdRoute: typeof LIdRoute
   PayIdRoute: typeof PayIdRoute
+  ApiPublicPayoutsRunRoute: typeof ApiPublicPayoutsRunRoute
+  ApiPublicPaystackReturnRoute: typeof ApiPublicPaystackReturnRoute
+  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +252,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PayIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payouts/run': {
+      id: '/api/public/payouts/run'
+      path: '/api/public/payouts/run'
+      fullPath: '/api/public/payouts/run'
+      preLoaderRoute: typeof ApiPublicPayoutsRunRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paystack/return': {
+      id: '/api/public/paystack/return'
+      path: '/api/public/paystack/return'
+      fullPath: '/api/public/paystack/return'
+      preLoaderRoute: typeof ApiPublicPaystackReturnRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paystack/webhook': {
+      id: '/api/public/paystack/webhook'
+      path: '/api/public/paystack/webhook'
+      fullPath: '/api/public/paystack/webhook'
+      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +286,9 @@ const rootRouteChildren: RootRouteChildren = {
   DoneRefRoute: DoneRefRoute,
   LIdRoute: LIdRoute,
   PayIdRoute: PayIdRoute,
+  ApiPublicPayoutsRunRoute: ApiPublicPayoutsRunRoute,
+  ApiPublicPaystackReturnRoute: ApiPublicPaystackReturnRoute,
+  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

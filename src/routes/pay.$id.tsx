@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { getBid, payBid, SIMULATED_PAYMENTS } from "@/lib/staywize/api.functions";
+import { getBid, getConfig, payBid } from "@/lib/staywize/api.functions";
 import { useAuth } from "@/lib/staywize/auth";
 import { Breakdown, CANCEL, Countdown, errMsg, N, Notice, Tile } from "@/lib/staywize/ui";
 
@@ -29,6 +29,7 @@ function PayPage() {
   const nav = useNavigate();
   const { ready, signedIn } = useAuth();
   const q = useQuery({ queryKey: ["bid", +id], queryFn: () => getBid({ data: { id: +id } }), enabled: signedIn });
+  const cfg = useQuery({ queryKey: ["config"], queryFn: () => getConfig() });
   const [method, setMethod] = useState<"card" | "bank" | "intl">("card");
   const [failDemo, setFailDemo] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,6 +44,7 @@ function PayPage() {
     setErr("");
     const r = await payBid({ data: { id: +id, method, fail: failDemo } });
     if (!r.ok) { setBusy(false); setErr(errMsg(r)); q.refetch(); return; }
+    if ("authorization_url" in r) { window.location.href = r.authorization_url; return; }
     nav({ to: "/done/$ref", params: { ref: r.booking } });
   }
 
@@ -64,7 +66,7 @@ function PayPage() {
         ))}
       </fieldset>
       <p className="text-xs text-muted-foreground">Your payment is protected until you confirm arrival. The exact address and host phone appear after you pay.</p>
-      {SIMULATED_PAYMENTS && (
+      {cfg.data?.simulated && (
         <label className="text-xs text-muted-foreground"><input type="checkbox" checked={failDemo} onChange={(e) => setFailDemo(e.target.checked)} /> Demo: make this payment fail</label>
       )}
       <Button size="block" disabled={busy} onClick={pay}>{busy ? "Processing…" : `Pay ${N(v.total + (method === "intl" ? v.intl_fee : 0))}`}</Button>
