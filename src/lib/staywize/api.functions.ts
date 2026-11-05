@@ -8,8 +8,14 @@ import type { Database } from "@/integrations/supabase/types";
 import { breakdown, intlCardFee, naira } from "./money";
 import { decide, nightsOf } from "./rules";
 
-export const DEMO_OTP = true; // stage 1: login code shown on screen (no SMS provider yet)
-export const SIMULATED_PAYMENTS = true; // stage 1: no real money moves
+// Demo switches (server-only env). Default on, like the original: turn off only after providers work live.
+const devOtp = () => process.env.DEV_OTP !== "0";
+const simPayments = () => process.env.SIMULATED_PAYMENTS !== "0";
+
+export const getConfig = createServerFn({ method: "GET" }).handler(async () => {
+  const { paystack } = await import("./providers");
+  return { demo_codes: devOtp(), simulated: simPayments() && !paystack(), real_payments: !!paystack() };
+});
 const HOLD = 1800, COUNTER = 7200, REVIEW = 43200; // seconds
 
 type Fail = { ok: false; error: string; reasons?: string[] | undefined };
@@ -56,7 +62,16 @@ export const requestCode = createServerFn({ method: "POST" })
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, "0");
     const salt = randHex(16);
     await db.from("otps").upsert({ phone, salt, h: await sha256(salt + code), exp: inSecs(300), tries: 0, sent: new Date().toISOString() });
-    return { ok: true as const, dev_code: DEMO_OTP ? code : undefined };
+    if (!devOtp()) {
+      const { sendSms, sendWhatsAppOtp } = await import("./providers");
+      const text = `Your StayWize code is ${code}. It works for 5 minutes. Do not share it.`;
+      let sent = false;
+      for (const send of [() => sendSms(phone, text), () => sendWhatsAppOtp(phone, code)]) {
+        try { if (await send()) { sent = true; break; } } catch (e) { console.error("[otp] send failed", e); }
+      }
+      if (!sent) return fail("messaging_unavailable");
+    }
+    return { ok: true as const, dev_code: devOtp() ? code : undefined };
   });
 
 export const verifyCode = createServerFn({ method: "POST" })
@@ -275,32 +290,99 @@ export const payBid = createServerFn({ method: "POST" })
       return { ok: true as const, booking: k!.ref, total: k!.total + k!.intl_fee };
     }
     if (b.status !== "accepted") return fail(b.status === "expired" ? "hold_ended" : "not_allowed");
-    if (!SIMULATED_PAYMENTS) return fail("payments_not_configured");
     const v = await bidView(db, b);
     const intl = data.method === "intl" ? v.intl_fee : 0;
+    const { paystack } = await import("./providers");
+    const ps = paystack();
+    if (ps) { // real payment: the guest completes it on Paystack's page, then the webhook or return page books it
+      const ref = "sw_" + randHex(8);
+      await db.from("payments").insert({ bid_id: b.id, method: data.method, amount: v.total + intl, status: "pending", ref });
+      const base = process.env.APP_BASE_URL || "";
+      try {
+        const d = await ps.initialize(`u${context.userId.slice(0, 8)}@users.staywize.app`, v.total + intl, ref,
+          base + "/api/public/paystack/return", data.method === "bank" ? ["bank_transfer"] : ["card"], { bid_id: b.id });
+        await db.from("bids").update({ expires: inSecs(HOLD) }).eq("id", b.id);
+        await db.from("holds").update({ expires: inSecs(HOLD) }).eq("bid_id", b.id);
+        return { ok: true as const, authorization_url: d.authorization_url };
+      } catch { return fail("payment_unavailable"); }
+    }
+    if (!simPayments()) return fail("payments_not_configured");
     if (data.fail) {
-      await db.from("payments").insert({ booking_id: null, method: data.method, amount: v.total + intl, status: "failed", ref: "sim-" + randHex(4) });
+      await db.from("payments").insert({ booking_id: null, bid_id: b.id, method: data.method, amount: v.total + intl, status: "failed", ref: "sim-" + randHex(4) });
       return fail("payment_failed");
     }
-    const { data: l } = await db.from("listings").select("host_phone,cleaning,cancel").eq("id", b.listing_id).single();
-    const bd = breakdown(v.nights, v.nightly, l!.cleaning);
-    const ref = "SW-" + (100000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 900000));
-    const { data: k, error } = await db.from("bookings").insert({
-      ref, bid_id: b.id, guest_id: context.userId, listing_id: b.listing_id, host_phone: l!.host_phone, check_in: b.check_in, check_out: b.check_out,
-      nights: v.nights, price: v.nightly, cleaning: l!.cleaning, total: bd.guestTotal, fee: bd.successFee, intl_fee: intl, status: "confirmed", cancel: l!.cancel,
-    }).select("id").single();
-    if (error || !k) return fail("not_allowed");
-    await db.from("payments").insert({ booking_id: k.id, method: data.method, amount: bd.guestTotal + intl, status: "succeeded", ref: "sim-" + randHex(4) });
-    await post(db, [
-      ["provider_clearing", "debit", bd.guestTotal + intl],
-      ["host_payable", "credit", bd.guestTotal - bd.successFee],
-      ["platform_revenue", "credit", bd.successFee],
-      ["card_fee_recovery", "credit", intl],
-    ], ref);
-    await db.from("bids").update({ status: "booked" }).eq("id", b.id);
-    await db.from("holds").delete().eq("bid_id", b.id);
-    return { ok: true as const, booking: ref, total: bd.guestTotal + intl };
+    const ref = await book(db, b, data.method, v.total + intl, "sim-" + randHex(4));
+    if (!ref) return fail("not_allowed");
+    return { ok: true as const, booking: ref, total: v.total + intl };
   });
+
+/** Create the booking, payment record and balanced ledger entries exactly once per bid. */
+async function book(db: Db, b: BidRow, method: string, paid: number, pref: string): Promise<string | null> {
+  const { data: ex } = await db.from("bookings").select("ref").eq("bid_id", b.id).maybeSingle();
+  if (ex) return ex.ref;
+  if (b.status !== "accepted" && !(await free(db, b.listing_id, b.check_in, b.check_out, b.id))) {
+    await db.from("payments").update({ status: "refund_due" }).eq("ref", pref); // paid after the hold ended and the dates went
+    try { await (await import("./providers")).paystack()?.refund(pref); } catch { /* retried manually */ }
+    return null;
+  }
+  const v = await bidView(db, b);
+  const { data: l } = await db.from("listings").select("host_phone,cleaning,cancel").eq("id", b.listing_id).single();
+  const bd = breakdown(v.nights, v.nightly, l!.cleaning);
+  const intl = paid - bd.guestTotal;
+  const ref = "SW-" + (100000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 900000));
+  const { data: k, error } = await db.from("bookings").insert({
+    ref, bid_id: b.id, guest_id: b.guest_id, listing_id: b.listing_id, host_phone: l!.host_phone, check_in: b.check_in, check_out: b.check_out,
+    nights: v.nights, price: v.nightly, cleaning: l!.cleaning, total: bd.guestTotal, fee: bd.successFee, intl_fee: intl, status: "confirmed", cancel: l!.cancel,
+  }).select("id").single();
+  if (error || !k) return null;
+  const { data: upd } = await db.from("payments").update({ booking_id: k.id, status: "succeeded" }).eq("ref", pref).select("id");
+  if (!upd?.length) await db.from("payments").insert({ booking_id: k.id, bid_id: b.id, method, amount: paid, status: "succeeded", ref: pref });
+  await post(db, [
+    ["provider_clearing", "debit", paid],
+    ["host_payable", "credit", bd.guestTotal - bd.successFee],
+    ["platform_revenue", "credit", bd.successFee],
+    ["card_fee_recovery", "credit", intl],
+  ], ref);
+  await db.from("bids").update({ status: "booked" }).eq("id", b.id);
+  await db.from("holds").delete().eq("bid_id", b.id);
+  return ref;
+}
+
+/** Confirm a Paystack payment with Paystack itself, then book. Safe to call many times (webhook and return page). */
+export async function finalizePaystack(pref: string): Promise<{ booking: string | null; bid: number | null }> {
+  const db = await admin();
+  const { data: p } = await db.from("payments").select("*").eq("ref", pref).maybeSingle();
+  if (!p) return { booking: null, bid: null };
+  if (p.status === "succeeded" && p.booking_id) {
+    const { data: k } = await db.from("bookings").select("ref").eq("id", p.booking_id).single();
+    return { booking: k?.ref ?? null, bid: p.bid_id };
+  }
+  const ps = (await import("./providers")).paystack();
+  let d;
+  try { d = await ps!.verify(pref); } catch { return { booking: null, bid: p.bid_id }; }
+  if (d.status !== "success" || d.amount !== p.amount || (d.currency ?? "NGN") !== "NGN") return { booking: null, bid: p.bid_id };
+  const { data: b } = await db.from("bids").select("*").eq("id", p.bid_id!).single();
+  return { booking: await book(db, b as BidRow, p.method, p.amount, pref), bid: p.bid_id };
+}
+
+/** Send scheduled host payouts through Paystack Transfers (called by the daily job). */
+export async function runPayouts() {
+  const db = await admin();
+  const ps = (await import("./providers")).paystack();
+  if (!ps) return { sent: 0, skipped: 0, failed: 0 };
+  const { data: due } = await db.from("payouts").select("*").eq("status", "scheduled").lte("scheduled", today());
+  let sent = 0, skipped = 0, failed = 0;
+  for (const p of due ?? []) {
+    const { data: h } = await db.from("host_phones").select("recipient_code").eq("phone", p.host_phone).maybeSingle();
+    if (!h?.recipient_code) { skipped++; continue; }
+    try { await ps.transfer(p.amount, h.recipient_code, `swpayout-${String(p.id).padStart(8, "0")}`, "StayWize payout"); }
+    catch { await db.from("payouts").update({ status: "failed" }).eq("id", p.id); failed++; continue; }
+    await db.from("payouts").update({ status: "sent" }).eq("id", p.id);
+    await post(db, [["payout_clearing", "debit", p.amount], ["provider_clearing", "credit", p.amount]], `payout-${p.id}`);
+    sent++;
+  }
+  return { sent, skipped, failed };
+}
 
 /* ---------------- bookings ---------------- */
 
@@ -327,7 +409,7 @@ export const confirmArrival = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: k } = await db.from("bookings").select("*").eq("id", data.id).eq("guest_id", context.userId).maybeSingle();
     if (!k || k.status !== "confirmed") return fail("not_allowed");
-    if (today() < k.check_in && !DEMO_OTP) return fail("too_early");
+    if (today() < k.check_in && !devOtp()) return fail("too_early");
     const amount = k.total - k.fee;
     const on = nextBusinessDay();
     await db.from("bookings").update({ status: "checked_in" }).eq("id", k.id);
