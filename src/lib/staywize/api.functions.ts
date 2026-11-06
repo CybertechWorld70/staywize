@@ -110,8 +110,20 @@ async function caller(userId: string) {
 export const getMe = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const u = await caller(context.userId);
-    return u ? { name: u.name, phone: u.phone, is_host: u.isHost } : null;
+    let u = await caller(context.userId);
+    if (!u) {
+      // Email-code sign-ins: create the guest profile on first visit. The "email:" id never matches host_phones.
+      const db = await admin();
+      const { data: au } = await db.auth.admin.getUserById(context.userId);
+      const email = au.user?.email?.toLowerCase();
+      if (!email || email.endsWith("@phone.staywize.app")) return null;
+      const name = String((au.user?.user_metadata as { name?: string } | undefined)?.name || "Guest").slice(0, 40);
+      await db.from("profiles").upsert({ id: context.userId, phone: `email:${email}`, name }, { onConflict: "id", ignoreDuplicates: true });
+      u = await caller(context.userId);
+    }
+    if (!u) return null;
+    const viaEmail = u.phone.startsWith("email:");
+    return { name: u.name, phone: viaEmail ? null : u.phone, email: viaEmail ? u.phone.slice(6) : null, is_host: u.isHost };
   });
 
 /* ---------------- listings (public) ---------------- */
