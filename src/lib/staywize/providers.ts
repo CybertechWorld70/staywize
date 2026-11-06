@@ -5,7 +5,7 @@ export class ProviderError extends Error {
 }
 
 async function call(method: string, url: string, headers: Record<string, string>, json?: unknown) {
-  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...headers }, body: json ? JSON.stringify(json) : undefined });
+  const r = await fetch(url, { method, headers: { "Content-Type": "application/json", ...headers }, body: json ? JSON.stringify(json) : null });
   let body: any = {};
   try { body = await r.json(); } catch { /* empty body */ }
   return { status: r.status, body };
