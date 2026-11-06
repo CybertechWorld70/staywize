@@ -9,8 +9,8 @@ import { breakdown, intlCardFee, naira } from "./money";
 import { decide, nightsOf } from "./rules";
 
 // Demo switches (server-only env). Default on, like the original: turn off only after providers work live.
-const devOtp = () => process.env.DEV_OTP !== "0";
-const simPayments = () => process.env.SIMULATED_PAYMENTS !== "0";
+const devOtp = () => process.env["DEV_OTP"] !== "0";
+const simPayments = () => process.env["SIMULATED_PAYMENTS"] !== "0";
 
 export const getConfig = createServerFn({ method: "GET" }).handler(async () => {
   const { paystack } = await import("./providers");
@@ -297,7 +297,7 @@ export const payBid = createServerFn({ method: "POST" })
     if (ps) { // real payment: the guest completes it on Paystack's page, then the webhook or return page books it
       const ref = "sw_" + randHex(8);
       await db.from("payments").insert({ bid_id: b.id, method: data.method, amount: v.total + intl, status: "pending", ref });
-      const base = process.env.APP_BASE_URL || "";
+      const base = process.env["APP_BASE_URL"] || "";
       try {
         const d = await ps.initialize(`u${context.userId.slice(0, 8)}@users.staywize.app`, v.total + intl, ref,
           base + "/api/public/paystack/return", data.method === "bank" ? ["bank_transfer"] : ["card"], { bid_id: b.id });

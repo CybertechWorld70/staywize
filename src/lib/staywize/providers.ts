@@ -12,7 +12,7 @@ async function call(method: string, url: string, headers: Record<string, string>
 }
 
 export function paystack() {
-  const secret = process.env.PAYSTACK_SECRET_KEY;
+  const secret = process.env["PAYSTACK_SECRET_KEY"];
   if (!secret) return null;
   const api = async (method: string, path: string, json?: unknown) => {
     const { status, body } = await call(method, "https://api.paystack.co" + path, { Authorization: "Bearer " + secret }, json);
@@ -43,23 +43,23 @@ export async function validPaystackSignature(secret: string, raw: string, sig: s
 }
 
 export async function sendSms(phone: string, text: string) {
-  const key = process.env.TERMII_API_KEY;
+  const key = process.env["TERMII_API_KEY"];
   if (!key) return false;
-  const base = process.env.TERMII_BASE_URL || "https://api.ng.termii.com";
+  const base = process.env["TERMII_BASE_URL"] || "https://api.ng.termii.com";
   const { status, body } = await call("POST", base + "/api/sms/send", {}, {
-    to: phone.replace(/^\+/, ""), from: process.env.TERMII_SENDER_ID || "StayWize", sms: text, type: "plain",
-    channel: process.env.TERMII_CHANNEL || "dnd", api_key: key,
+    to: phone.replace(/^\+/, ""), from: process.env["TERMII_SENDER_ID"] || "StayWize", sms: text, type: "plain",
+    channel: process.env["TERMII_CHANNEL"] || "dnd", api_key: key,
   });
   if (status >= 400 || body.error) throw new ProviderError(String(body.message ?? "sms failed"), status);
   return true;
 }
 
 export async function sendWhatsAppOtp(phone: string, code: string) {
-  const token = process.env.WHATSAPP_TOKEN, pid = process.env.WHATSAPP_PHONE_ID;
+  const token = process.env["WHATSAPP_TOKEN"], pid = process.env["WHATSAPP_PHONE_ID"];
   if (!token || !pid) return false;
   const { status, body } = await call("POST", `https://graph.facebook.com/v20.0/${pid}/messages`, { Authorization: "Bearer " + token }, {
     messaging_product: "whatsapp", to: phone.replace(/^\+/, ""), type: "template",
-    template: { name: process.env.WHATSAPP_OTP_TEMPLATE || "staywize_otp", language: { code: "en" }, components: [
+    template: { name: process.env["WHATSAPP_OTP_TEMPLATE"] || "staywize_otp", language: { code: "en" }, components: [
       { type: "body", parameters: [{ type: "text", text: code }] },
       { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: code }] }] },
   });

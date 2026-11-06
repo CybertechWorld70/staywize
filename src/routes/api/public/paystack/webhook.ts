@@ -7,7 +7,7 @@ export const Route = createFileRoute("/api/public/paystack/webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const secret = process.env.PAYSTACK_SECRET_KEY;
+        const secret = process.env["PAYSTACK_SECRET_KEY"];
         const raw = await request.text();
         if (!secret || !(await validPaystackSignature(secret, raw, request.headers.get("x-paystack-signature") ?? "")))
           return Response.json({ error: "bad_signature" }, { status: 401 });
