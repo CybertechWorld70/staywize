@@ -7,6 +7,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { getConfig, searchListings } from "@/lib/staywize/api.functions";
 import { tripSearch, withDefaults } from "@/lib/staywize/search";
 import { Card, N, Pill, daysFromNow } from "@/lib/staywize/ui";
+import { ListingPhoto } from "@/lib/staywize/photos";
 
 const listingsQuery = (s: ReturnType<typeof withDefaults>) =>
   queryOptions({
@@ -109,7 +110,7 @@ function Home() {
             {listings.map((l) => (
               <Link key={l.id} to="/l/$id" params={{ id: String(l.id) }} search={{ ci: q.ci, co: q.co, g: q.g }}
                 className="flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors hover:border-primary">
-                <div className="photo-tile grid aspect-[4/3] place-items-center rounded-lg text-xs text-muted-foreground" role="img" aria-label="Photo placeholder">Photo coming soon</div>
+                <ListingPhoto id={l.id} title={l.title} className="aspect-[4/3] w-full rounded-lg" />
                 <b className="mt-1">{l.title}</b>
                 <span className="text-xs text-muted-foreground">{l.area}, {l.city} · {l.bedrooms} bed · sleeps {l.capacity}</span>
                 <div className="flex items-center justify-between">
