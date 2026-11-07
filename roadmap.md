@@ -1,4 +1,4 @@
 - [x] Email/phone login codes
 - [x] Apartment photos for listings
-- [ ] Publish
+- [x] Publish
 - [ ] Later: Paystack, Termii, WhatsApp keys (waiting on user)
