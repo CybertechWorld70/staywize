@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getListing } from "@/lib/staywize/api.functions";
 import { tripSearch, withDefaults } from "@/lib/staywize/search";
 import { CANCEL, N, Notice, Pill } from "@/lib/staywize/ui";
+import { ListingPhoto } from "@/lib/staywize/photos";
 
 export const listingQuery = (id: number, ci?: string, co?: string) =>
   queryOptions({ queryKey: ["listing", id, ci, co], queryFn: () => getListing({ data: { id, check_in: ci, check_out: co } }) });
@@ -35,7 +36,7 @@ function ListingPage() {
   return (
     <>
       <Link to="/" search={{ ci: s.ci, co: s.co, g: s.g }} className="self-start text-sm font-semibold text-primary">← Back</Link>
-      <div className="photo-tile grid aspect-video place-items-center rounded-lg text-xs text-muted-foreground" role="img" aria-label="Photo placeholder">Photo</div>
+      <ListingPhoto id={l.id} title={l.title} className="aspect-video w-full rounded-lg" />
       <h1 className="text-2xl font-bold">{l.title}</h1>
       <p className="text-xs text-muted-foreground">{l.area}, {l.city} · {l.bedrooms} bed · sleeps {l.capacity}</p>
       <p className="flex gap-2"><Pill kind="ok" icon="✓">Verified host</Pill>{l.accepts_bids && <Pill kind="in" icon="◎">Accepts bids</Pill>}</p>
