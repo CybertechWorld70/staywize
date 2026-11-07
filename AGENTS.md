@@ -14,3 +14,4 @@
 - Bids, bookings, ledger and floors live in private tables reached only through src/lib/staywize/api.functions.ts, which verifies the caller first — so floors never leak to guests.
 - Phone-code sign-in maps each phone to an internal Cloud account; host status comes from the host_phones table, never from client input.
 - Payment/SMS/WhatsApp provider calls live only in src/lib/staywize/providers.ts and switch on from server env keys; demo mode stays on until DEV_OTP=0 / SIMULATED_PAYMENTS=0, so nothing goes live by accident.
+- Email-code sign-in uses Cloud auth OTP; getMe creates the guest profile with an "email:<addr>" id so it can never match host_phones (hosts stay phone-only).
