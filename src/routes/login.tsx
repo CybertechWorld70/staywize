@@ -93,7 +93,7 @@ function LoginPage() {
 
   const tab = (m: "phone" | "email", label: string) => (
     <button type="button" onClick={() => switchMode(m)} aria-pressed={mode === m}
-      className={`h-10 flex-1 rounded-md text-sm font-semibold transition-colors ${mode === m ? "bg-card shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+      className={`h-10 flex-1 rounded-md text-sm font-semibold transition-colors ${mode === m ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>
   );
 
   return (
