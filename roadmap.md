@@ -1,4 +1,6 @@
 - [x] Email/phone login codes
 - [x] Apartment photos for listings
 - [x] Publish
+- [ ] Guest Airbnb link lookup and participating-listing booking
+- [ ] Verify Airbnb lookup and publish updated website
 - [ ] Later: Paystack, Termii, WhatsApp keys (waiting on user)
