@@ -243,6 +243,7 @@ export type Database = {
       }
       listings: {
         Row: {
+          airbnb_room_id: string | null
           area: string
           bedrooms: number
           blurb: string
@@ -258,6 +259,7 @@ export type Database = {
           title: string
         }
         Insert: {
+          airbnb_room_id?: string | null
           area: string
           bedrooms: number
           blurb?: string
@@ -273,6 +275,7 @@ export type Database = {
           title: string
         }
         Update: {
+          airbnb_room_id?: string | null
           area?: string
           bedrooms?: number
           blurb?: string
