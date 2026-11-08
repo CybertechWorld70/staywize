@@ -8,6 +8,7 @@ import { getConfig, searchListings } from "@/lib/staywize/api.functions";
 import { tripSearch, withDefaults } from "@/lib/staywize/search";
 import { Card, N, Pill, daysFromNow } from "@/lib/staywize/ui";
 import { ListingPhoto } from "@/lib/staywize/photos";
+import { AirbnbLookup } from "@/components/AirbnbLookup";
 
 const listingsQuery = (s: ReturnType<typeof withDefaults>) =>
   queryOptions({
@@ -64,6 +65,8 @@ function Home() {
         </form>
         {cfg.data?.demo_codes && <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><ShieldCheck className="size-3.5" />Demo mode: sample listings{cfg.data.simulated ? ", simulated payments" : ""} and login codes shown on screen.</p>}
       </section>
+
+      <AirbnbLookup search={{ ci: q.ci, co: q.co, g: q.g }} />
 
       <section className="grid overflow-hidden rounded-2xl border lg:grid-cols-[1.6fr_1fr]">
         <div className="relative">

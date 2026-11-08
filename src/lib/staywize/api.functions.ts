@@ -7,6 +7,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { breakdown, intlCardFee, naira } from "./money";
 import { decide, nightsOf } from "./rules";
+import { linkedLiveListing, parseAirbnbLink } from "./airbnb";
 
 // Demo switches (server-only env). Default on, like the original: turn off only after providers work live.
 const devOtp = () => process.env["DEV_OTP"] !== "0";
@@ -165,6 +166,58 @@ export const getListing = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { data: l } = await publicDb().from("listings").select(LISTING_COLS).eq("id", data.id).maybeSingle();
     return l ? await listingView(l as ListingRow, data.check_in, data.check_out) : null;
+  });
+
+/* ---------------- Airbnb guest lookup and host associations ---------------- */
+
+export const lookupAirbnb = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { url: string }) => z.object({ url: z.string().max(2000) }).parse(d))
+  .handler(async ({ data }) => {
+    const link = parseAirbnbLink(data.url);
+    if (!link) return { ok: false as const, error: "Paste a full Airbnb listing link, such as https://www.airbnb.com/rooms/123456. Short sharing links are not supported." };
+    const { data: row, error } = await publicDb().from("listings").select(`${LISTING_COLS},status,airbnb_room_id`).eq("airbnb_room_id", link.roomId).maybeSingle();
+    if (error) { console.error("Airbnb association lookup failed", error); return { ok: false as const, error: "We couldn’t check StayWize listings. Please try again." }; }
+    const linked = linkedLiveListing(link.roomId, row as (ListingRow & { status: string; airbnb_room_id: string | null }) | null);
+    if (linked) {
+      const { status: _status, airbnb_room_id: _room, ...listing } = linked;
+      return { ok: true as const, url: link.url, listing, details: { title: listing.title, description: listing.blurb, location: `${listing.area}, ${listing.city}`, guests: listing.capacity, bedrooms: listing.bedrooms, amenities: [] as string[] } };
+    }
+    const gatewayKey = process.env["LOVABLE_API_KEY"];
+    const connectionKey = process.env["FIRECRAWL_API_KEY"];
+    if (!gatewayKey || !connectionKey) return { ok: false as const, error: "Apartment detail fetching is not connected yet." };
+    try {
+      const { fetchAirbnbDetails } = await import("./airbnb.server");
+      const result = await fetchAirbnbDetails(link.url, gatewayKey, connectionKey);
+      if (!result.ok) return result;
+      return { ok: true as const, url: link.url, listing: null, details: result.details };
+    } catch (error) {
+      console.error("Airbnb lookup failed", error);
+      return { ok: false as const, error: "Fetching this apartment took too long or failed. Please try again." };
+    }
+  });
+
+export const hostListings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const u = await caller(context.userId);
+    if (!u?.isHost) return [];
+    const { data, error } = await u.db.from("listings").select("id,title,airbnb_room_id").eq("host_phone", u.phone).order("id");
+    if (error) throw new Error("Could not load your apartments");
+    return data ?? [];
+  });
+
+export const linkHostAirbnb = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: number; url: string }) => z.object({ id: z.number().int().positive(), url: z.string().max(2000) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const u = await caller(context.userId);
+    if (!u?.isHost) return { ok: false as const, error: "Only the apartment’s StayWize host can link it." };
+    const link = data.url.trim() ? parseAirbnbLink(data.url) : null;
+    if (data.url.trim() && !link) return { ok: false as const, error: "Enter a full Airbnb room link." };
+    const { data: updated, error } = await u.db.from("listings").update({ airbnb_room_id: link?.roomId ?? null }).eq("id", data.id).eq("host_phone", u.phone).select("id").maybeSingle();
+    if (error || !updated) return { ok: false as const, error: error?.code === "23505" ? "That Airbnb apartment is already linked to another StayWize listing." : "This apartment could not be updated." };
+    return { ok: true as const };
   });
 
 /* ---------------- bids ---------------- */
