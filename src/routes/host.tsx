@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { answerBid, hostBids } from "@/lib/staywize/api.functions";
 import { useAuth } from "@/lib/staywize/auth";
 import { Card, Countdown, errMsg, N, Row, Tile } from "@/lib/staywize/ui";
+import { HostAirbnbLinks } from "@/components/HostAirbnbLinks";
 
 export const Route = createFileRoute("/host")({
   head: () => ({
@@ -14,6 +15,8 @@ export const Route = createFileRoute("/host")({
       { name: "description", content: "Answer guest bids: accept, counter or decline." },
       { property: "og:title", content: "Host inbox · StayWize" },
       { property: "og:description", content: "Answer guest bids: accept, counter or decline." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: HostPage,
@@ -59,6 +62,7 @@ function HostPage() {
         <Card><b>No bids to answer</b><span className="text-xs text-muted-foreground">When a guest’s price needs your decision, it will appear here.</span></Card>
       )}
       <p className="text-xs text-muted-foreground">Demo host login: 08000000001</p>
+      <HostAirbnbLinks enabled={!!user?.is_host} />
     </>
   );
 }
