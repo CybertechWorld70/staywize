@@ -4,5 +4,5 @@
 - [x] Guest Airbnb link lookup and participating-listing booking
 - [x] Verify real Airbnb fetching, public desktop/mobile form, and booking-rule tests
 - [ ] Signed-in guest lookup and host-link end-to-end check (waiting on user preview sign-in)
-- [ ] Publish Airbnb lookup update
+- [x] Request publication of Airbnb lookup update to staywize.lovable.app
 - [ ] Later: Paystack, Termii, WhatsApp keys (waiting on user)
