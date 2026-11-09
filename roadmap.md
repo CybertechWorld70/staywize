@@ -6,3 +6,6 @@
 - [ ] Signed-in guest lookup and host-link end-to-end check (waiting on user preview sign-in)
 - [x] Request publication of Airbnb lookup update to staywize.lovable.app
 - [ ] Later: Paystack, Termii, WhatsApp keys (waiting on user)
+- [ ] Host Airbnb AI description drafting and review
+- [ ] Guest confirmation of dates, price and availability before imported-listing booking
+- [ ] Clear Airbnb lookup errors and retry options
