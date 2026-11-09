@@ -129,8 +129,8 @@ export const getMe = createServerFn({ method: "GET" })
 
 /* ---------------- listings (public) ---------------- */
 
-const LISTING_COLS = "id,title,area,city,bedrooms,capacity,cleaning,cancel,blurb,list_price,paused";
-type ListingRow = { id: number; title: string; area: string; city: string; bedrooms: number; capacity: number; cleaning: number; cancel: string; blurb: string; list_price: number; paused: boolean };
+const LISTING_COLS = "id,title,area,city,bedrooms,capacity,cleaning,cancel,blurb,list_price,paused,airbnb_room_id";
+type ListingRow = { id: number; title: string; area: string; city: string; bedrooms: number; capacity: number; cleaning: number; cancel: string; blurb: string; list_price: number; paused: boolean; airbnb_room_id: string | null };
 
 async function listingView(l: ListingRow, ci?: string, co?: string) {
   const v = { ...l, accepts_bids: !l.paused, available: true, nights: 0, total_at_list: 0 };
@@ -175,12 +175,12 @@ export const lookupAirbnb = createServerFn({ method: "POST" })
   .inputValidator((d: { url: string }) => z.object({ url: z.string().max(2000) }).parse(d))
   .handler(async ({ data }) => {
     const link = parseAirbnbLink(data.url);
-    if (!link) return { ok: false as const, error: "Paste a full Airbnb listing link, such as https://www.airbnb.com/rooms/123456. Short sharing links are not supported." };
-    const { data: row, error } = await publicDb().from("listings").select(`${LISTING_COLS},status,airbnb_room_id`).eq("airbnb_room_id", link.roomId).maybeSingle();
+    if (!link) return { ok: false as const, retryable: false, error: "Paste the full Airbnb apartment page link: https://www.airbnb.com/rooms/123456. Open short sharing links in Airbnb first, then copy the full address." };
+    const { data: row, error } = await publicDb().from("listings").select(`${LISTING_COLS},status`).eq("airbnb_room_id", link.roomId).maybeSingle();
     if (error) { console.error("Airbnb association lookup failed", error); return { ok: false as const, error: "We couldn’t check StayWize listings. Please try again." }; }
     const linked = linkedLiveListing(link.roomId, row as (ListingRow & { status: string; airbnb_room_id: string | null }) | null);
     if (linked) {
-      const { status: _status, airbnb_room_id: _room, ...listing } = linked;
+      const { status: _status, ...listing } = linked;
       return { ok: true as const, url: link.url, listing, details: { title: listing.title, description: listing.blurb, location: `${listing.area}, ${listing.city}`, guests: listing.capacity, bedrooms: listing.bedrooms, amenities: [] as string[] } };
     }
     const gatewayKey = process.env["LOVABLE_API_KEY"];
@@ -202,7 +202,7 @@ export const hostListings = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const u = await caller(context.userId);
     if (!u?.isHost) return [];
-    const { data, error } = await u.db.from("listings").select("id,title,airbnb_room_id").eq("host_phone", u.phone).order("id");
+    const { data, error } = await u.db.from("listings").select("id,title,airbnb_room_id,blurb").eq("host_phone", u.phone).order("id");
     if (error) throw new Error("Could not load your apartments");
     return data ?? [];
   });
@@ -220,10 +220,53 @@ export const linkHostAirbnb = createServerFn({ method: "POST" })
     return { ok: true as const };
   });
 
+export const draftHostDescription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: number; url: string; resume?: boolean }) => z.object({ id: z.number().int().positive(), url: z.string().max(2000), resume: z.boolean().optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const u = await caller(context.userId);
+    if (!u?.isHost) return { ok: false as const, error: "Only the apartment’s host can draft its description." };
+    const { data: listing } = await u.db.from("listings").select("id").eq("id", data.id).eq("host_phone", u.phone).maybeSingle();
+    if (!listing) return { ok: false as const, error: "This apartment does not belong to you." };
+    const link = parseAirbnbLink(data.url);
+    if (!link) return { ok: false as const, error: "Enter the full Airbnb apartment link, starting with https://www.airbnb.com/rooms/." };
+    const { data: blocked, error: stateError } = await u.db.from("ai_feature_state").select("status,message").eq("feature", "host-description").maybeSingle();
+    if (stateError) return { ok: false as const, error: "AI drafting is unavailable right now." };
+    if (blocked && !(blocked.status === 402 && data.resume)) return { ok: false as const, error: blocked.message, paused: true, resumable: blocked.status === 402 };
+    const key = process.env["LOVABLE_API_KEY"], connectionKey = process.env["FIRECRAWL_API_KEY"];
+    if (!key || !connectionKey) return { ok: false as const, error: "Apartment description drafting is not connected yet." };
+    try {
+      const { fetchAirbnbDetails } = await import("./airbnb.server");
+      const fetched = await fetchAirbnbDetails(link.url, key, connectionKey);
+      if (!fetched.ok) return fetched;
+      const { draftDescription } = await import("./description.server");
+      const result = await draftDescription(fetched.details, key);
+      if (!result.ok && [402, 403].includes(result.status)) {
+        const workspaceBlock = result.status === 402 || ["credit_limit_reached", "ai_disabled"].includes(result.type ?? "");
+        await u.db.from("ai_feature_state").upsert({ feature: "host-description", status: workspaceBlock ? 402 : 403, message: result.error, updated_at: new Date().toISOString() });
+        return { ...result, paused: true, resumable: workspaceBlock };
+      }
+      if (result.ok && blocked) await u.db.from("ai_feature_state").delete().eq("feature", "host-description");
+      return result.ok ? { ...result, source: link.url, details: fetched.details } : result;
+    } catch {
+      return { ok: false as const, error: "Airbnb details could not be fetched. Check the link or try again later." };
+    }
+  });
+
+export const saveHostDescription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: number; description: string }) => z.object({ id: z.number().int().positive(), description: z.string().trim().min(1).max(5000) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const u = await caller(context.userId);
+    if (!u?.isHost) return { ok: false as const, error: "Only the apartment’s host can save its description." };
+    const { data: updated, error } = await u.db.from("listings").update({ blurb: data.description }).eq("id", data.id).eq("host_phone", u.phone).select("id").maybeSingle();
+    return updated && !error ? { ok: true as const } : { ok: false as const, error: "The description could not be saved." };
+  });
+
 /* ---------------- bids ---------------- */
 
 type Db = Awaited<ReturnType<typeof admin>>;
-type BidRow = { id: number; guest_id: string; listing_id: number; check_in: string; check_out: string; guests: number; bid: number; status: string; price: number | null; round: number; parent: number | null; thread: number | null; expires: string };
+type BidRow = { id: number; guest_id: string; listing_id: number; check_in: string; check_out: string; guests: number; bid: number; status: string; price: number | null; round: number; parent: number | null; thread: number | null; expires: string; requires_host_confirmation: boolean };
 
 async function sweep(db: Db) {
   const t = new Date().toISOString();
@@ -243,7 +286,7 @@ async function bidView(db: Db, b: BidRow) {
     id: b.id, status: b.status, round: b.round, listing_id: b.listing_id, title: l!.title, area: l!.area,
     check_in: b.check_in, check_out: b.check_out, nights: n, guests: b.guests, bid: b.bid, price: b.price, nightly: p,
     cleaning: l!.cleaning, total: bd.guestTotal, intl_fee: intlCardFee(bd.guestTotal), expires: Date.parse(b.expires),
-    can_rebid: b.status === "countered" && b.round < 2, cancel: l!.cancel,
+    can_rebid: b.status === "countered" && b.round < 2, cancel: l!.cancel, requires_host_confirmation: b.requires_host_confirmation,
   };
 }
 export type BidView = Awaited<ReturnType<typeof bidView>>;
@@ -280,13 +323,13 @@ export const placeBid = createServerFn({ method: "POST" })
     }
     const d = decide(
       { listPrice: l.list_price, floor: pol.floor, bandPct: pol.band, autoAccept: pol.auto_accept, autoCounter: pol.auto_counter, reviewWide: pol.review_wide, paused: l.paused, version: pol.version },
-      { nightlyBid: price, checkIn: data.check_in, checkOut: data.check_out, guests: data.guests, capacity: l.capacity, today: today(), datesAvailable: await free(db, l.id, data.check_in, data.check_out) },
+      { nightlyBid: price, checkIn: data.check_in, checkOut: data.check_out, guests: data.guests, capacity: l.capacity, today: today(), datesAvailable: await free(db, l.id, data.check_in, data.check_out), requiresHostConfirmation: !!l.airbnb_room_id || !!parent?.requires_host_confirmation },
     );
     if (d.outcome === "invalid") return fail("invalid_bid", d.reasons);
     const exp = { accepted: HOLD, countered: COUNTER, pending_host: REVIEW, declined: 0 }[d.outcome];
     const { data: ins } = await db.from("bids").insert({
       guest_id: u.id, listing_id: l.id, policy_version: pol.version, check_in: data.check_in, check_out: data.check_out, guests: data.guests,
-      bid: price, status: d.outcome, price: d.agreedPrice ?? price, round: parent ? parent.round + 1 : 1, parent: parent?.id ?? null,
+      bid: d.clampedToList ? l.list_price : price, status: d.outcome, price: d.agreedPrice ?? price, round: parent ? parent.round + 1 : 1, parent: parent?.id ?? null, requires_host_confirmation: !!l.airbnb_room_id || !!parent?.requires_host_confirmation,
       thread: parent?.thread ?? null, expires: inSecs(exp),
     }).select("*").single();
     let b = ins as BidRow;
