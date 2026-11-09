@@ -12,6 +12,8 @@ export const Route = createFileRoute("/done/$ref")({
       { name: "description", content: "Your StayWize booking is confirmed." },
       { property: "og:title", content: "You’re booked · StayWize" },
       { property: "og:description", content: "Your StayWize booking is confirmed." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: DonePage,

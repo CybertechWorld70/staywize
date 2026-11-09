@@ -14,6 +14,8 @@ export const Route = createFileRoute("/b/$id")({
       { name: "description", content: "See the host’s answer to your price." },
       { property: "og:title", content: "Your price · StayWize" },
       { property: "og:description", content: "See the host’s answer to your price." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: ResultPage,

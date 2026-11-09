@@ -15,6 +15,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Log in or sign up to StayWize with a code sent to your phone or email." },
       { property: "og:title", content: "Log in · StayWize" },
       { property: "og:description", content: "Log in or sign up to StayWize with a code sent to your phone or email." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: LoginPage,
