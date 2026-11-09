@@ -19,6 +19,8 @@ export const Route = createFileRoute("/bid/$id")({
       { name: "description", content: "Tell the host what you’d like to pay per night and get an answer in seconds." },
       { property: "og:title", content: "Name your price · StayWize" },
       { property: "og:description", content: "Tell the host what you’d like to pay per night and get an answer in seconds." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: BidPage,

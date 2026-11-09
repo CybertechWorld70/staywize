@@ -14,6 +14,8 @@ export const Route = createFileRoute("/trips")({
       { name: "description", content: "Your StayWize bookings and arrivals." },
       { property: "og:title", content: "My trips · StayWize" },
       { property: "og:description", content: "Your StayWize bookings and arrivals." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: TripsPage,

@@ -13,6 +13,8 @@ export const Route = createFileRoute("/pay/$id")({
       { name: "description", content: "Confirm your stay with card or bank transfer." },
       { property: "og:title", content: "Pay to confirm · StayWize" },
       { property: "og:description", content: "Confirm your stay with card or bank transfer." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: PayPage,

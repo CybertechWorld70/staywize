@@ -23,6 +23,8 @@ export const Route = createFileRoute("/l/$id")({
       { name: "description", content: `Name your price for ${loaderData.title} in ${loaderData.area}, ${loaderData.city}.` },
       { property: "og:title", content: `${loaderData.title} · StayWize` },
       { property: "og:description", content: `Name your price for ${loaderData.title} in ${loaderData.area}, ${loaderData.city}.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ] : [],
   }),
   component: ListingPage,
