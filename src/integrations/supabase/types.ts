@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_feature_state: {
+        Row: {
+          feature: string
+          message: string
+          status: number
+          updated_at: string
+        }
+        Insert: {
+          feature: string
+          message: string
+          status: number
+          updated_at?: string
+        }
+        Update: {
+          feature?: string
+          message?: string
+          status?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       bids: {
         Row: {
           bid: number
@@ -28,6 +49,7 @@ export type Database = {
           parent: number | null
           policy_version: number | null
           price: number | null
+          requires_host_confirmation: boolean
           round: number
           status: string
           thread: number | null
@@ -45,6 +67,7 @@ export type Database = {
           parent?: number | null
           policy_version?: number | null
           price?: number | null
+          requires_host_confirmation?: boolean
           round?: number
           status: string
           thread?: number | null
@@ -62,6 +85,7 @@ export type Database = {
           parent?: number | null
           policy_version?: number | null
           price?: number | null
+          requires_host_confirmation?: boolean
           round?: number
           status?: string
           thread?: number | null

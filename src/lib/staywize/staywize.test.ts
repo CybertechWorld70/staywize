@@ -35,6 +35,13 @@ describe("money", () => {
 });
 
 describe("rules", () => {
+  it("Airbnb-linked stays wait for host confirmation even at list price", () => {
+    const d = decide(PRD, bid(120_000, 3, { requiresHostConfirmation: true }));
+    expect([d.outcome, d.agreedPrice]).toEqual(["pending_host", naira(120_000)]);
+  });
+  it("host confirmation cannot override unavailable dates", () => {
+    expect(decide(PRD, bid(120_000, 3, { requiresHostConfirmation: true, datesAvailable: false })).reasons).toContain("dates_unavailable");
+  });
   it("PRD 6.3 table", () => {
     const cases: [number, number, string, number | null][] = [
       [3, 95_000, "accepted", 95_000], [3, 85_000, "countered", 90_000], [3, 60_000, "declined", null],

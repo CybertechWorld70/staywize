@@ -37,6 +37,7 @@ export type Bid = {
   today: string;
   datesAvailable?: boolean;
   isGapNight?: boolean;
+  requiresHostConfirmation?: boolean;
 };
 
 export type Decision = {
@@ -108,6 +109,8 @@ export function decide(policy: PricingPolicy, bid: Bid): Decision {
   const p = full(policy);
   const problems = [...validatePolicy(p), ...validateBid(p, bid)];
   if (problems.length) return D("invalid", null, { reasons: problems });
+
+  if (bid.requiresHostConfirmation) return D("pending_host", Math.min(bid.nightlyBid, p.listPrice), { reasons: ["host_confirmation_required"], clampedToList: bid.nightlyBid > p.listPrice, audit: { policy_version: p.version } });
 
   if (bid.nightlyBid >= p.listPrice)
     return D("accepted", p.listPrice, { clampedToList: bid.nightlyBid > p.listPrice, audit: { policy_version: p.version, step: "clamp" } });
