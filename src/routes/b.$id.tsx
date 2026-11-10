@@ -52,6 +52,7 @@ function ResultPage() {
       <h1 className="text-2xl font-bold">Your price is accepted</h1>
       <p><Pill kind="ok" icon="✓">Accepted</Pill></p>
       <p>The host will take <b>{N(v.price!)} / night</b>. We’re holding it for you.</p>
+      {v.requires_host_confirmation && <p className="text-sm">Host confirmed: {v.check_in} to {v.check_out} · {v.guests} guests · availability and agreed price.</p>}
       <Tile><span>Price held for</span><Countdown end={v.expires} /></Tile>
       <Breakdown v={v} />
       <Link to="/pay/$id" params={{ id }} className={buttonVariants({ size: "block" })}>Continue to payment</Link>
@@ -78,7 +79,8 @@ function ResultPage() {
     <>
       <h1 className="text-2xl font-bold">Waiting for the host</h1>
       <p><Pill kind="in" icon="…">Waiting for host</Pill></p>
-      <p>The host is reviewing your price of <b>{N(v.bid)} / night</b>. Most hosts answer within 4 hours. This page updates by itself.</p>
+      <p>{v.requires_host_confirmation ? `The participating host is checking availability for ${v.check_in} to ${v.check_out}, for ${v.guests} guests, at` : "The host is reviewing your price of"} <b>{N(v.bid)} / night</b>.</p>
+      {v.requires_host_confirmation && <p className="text-sm">No booking or payment is available until the host confirms. Cleaning fee: {N(v.cleaning)}. Total if confirmed: {N(v.total)}.</p>}
       <Tile><span>Bid expires in</span><Countdown end={v.expires} /></Tile>
       <Link to="/" className={sec}>Keep browsing</Link>
     </>

@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useServerFn } from "@tanstack/react-start";
 import { placeBid } from "@/lib/staywize/api.functions";
 import { useAuth } from "@/lib/staywize/auth";
 import { nightsOf } from "@/lib/staywize/rules";
@@ -33,10 +34,12 @@ function BidPage() {
   const search = Route.useSearch();
   const s = withDefaults(search);
   const nav = useNavigate();
+  const sendBid = useServerFn(placeBid);
   const { signedIn } = useAuth();
   const { data: l } = useSuspenseQuery(listingQuery(+id));
   const [ci, setCi] = useState(s.ci);
   const [co, setCo] = useState(s.co);
+  const [guests, setGuests] = useState(s.g);
   const [price, setPrice] = useState(search.price ?? 0);
   const [busy, setBusy] = useState(false);
   const [serverErr, setServerErr] = useState("");
@@ -56,7 +59,9 @@ function BidPage() {
     }
     setBusy(true);
     setServerErr("");
-    const r = await placeBid({ data: { listing_id: +id, check_in: ci, check_out: co, guests: s.g, price, parent: search.parent } });
+    let r;
+    try { r = await sendBid({ data: { listing_id: +id, check_in: ci, check_out: co, guests, price, parent: search.parent } }); }
+    catch { setBusy(false); setServerErr("Your request could not be sent. Please try again."); return; }
     if (!r.ok) { setBusy(false); setServerErr(errMsg(r)); return; }
     nav({ to: "/b/$id", params: { id: String(r.bid.id) } });
   }
@@ -64,7 +69,7 @@ function BidPage() {
   return (
     <>
       <Link to="/l/$id" params={{ id }} search={{ ci, co, g: s.g }} className="self-start text-sm font-semibold text-primary">← Back</Link>
-      <h1 className="text-2xl font-bold">{search.parent ? "Raise your price" : "Name your price"}</h1>
+      <h1 className="text-2xl font-bold">{search.parent ? "Raise your price" : l.airbnb_room_id ? "Confirm your stay with the host" : "Name your price"}</h1>
       <Tile><span><b>{l.title}</b><br /><span className="text-xs text-muted-foreground">List price {N(l.list_price)} / night</span></span></Tile>
       <div className="grid grid-cols-2 gap-2">
         <div className="min-w-0"><label className={labelCls} htmlFor="ci">Check-in</label>
@@ -72,6 +77,8 @@ function BidPage() {
         <div className="min-w-0"><label className={labelCls} htmlFor="co">Check-out</label>
           <input id="co" type="date" className={fieldCls} value={co} onChange={(e) => setCo(e.target.value)} /></div>
       </div>
+      {l.airbnb_room_id && <p className="text-sm text-muted-foreground">The host must confirm these dates, your price and availability before you can pay.</p>}
+      {l.airbnb_room_id && <><label className={labelCls} htmlFor="guest-count">Guests</label><input id="guest-count" type="number" min={1} max={l.capacity} className={fieldCls} value={guests} onChange={(e) => setGuests(Number(e.target.value))} /></>}
       <label className={labelCls} htmlFor="pr">Your price per night</label>
       <input id="pr" className={`${fieldCls} h-[52px] text-[22px] font-bold`} inputMode="numeric" autoComplete="off" placeholder="₦"
         value={fmtInput(price)} onChange={(e) => setPrice(Number(e.target.value.replace(/\D/g, "").slice(0, 7)) || 0)} />
@@ -84,7 +91,7 @@ function BidPage() {
       {price > 0 && n > 0 && <Breakdown v={{ nights: n, nightly: price * 100, cleaning: l.cleaning, total: (price * n) * 100 + l.cleaning }} />}
       {(msg || serverErr) && <p role="alert" className="rounded-lg bg-destructive-soft px-3 py-2.5 text-sm text-destructive">{serverErr || msg}</p>}
       <p className="text-xs text-muted-foreground">Hosts see your first name, verification level and review score. Your phone number and surname stay hidden until you book. You pay nothing until you accept an answer.</p>
-      <Button size="block" disabled={!ok || busy} onClick={send}>Send my price</Button>
+      <Button size="block" disabled={!ok || busy} onClick={send}>{l.airbnb_room_id ? "Request host confirmation" : "Send my price"}</Button>
     </>
   );
 }

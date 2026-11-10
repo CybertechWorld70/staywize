@@ -10,15 +10,15 @@ export async function fetchAirbnbDetails(url: string, gatewayKey: string, connec
   if (!response.ok) {
     const body = await response.text();
     console.error(`Airbnb detail provider failed [${response.status}]: ${body}`);
-    return { ok: false as const, status: response.status, error: "Airbnb details are unavailable right now. Please try again later." };
+    return { ok: false as const, status: response.status, retryable: response.status === 429 || response.status >= 500, error: response.status === 429 ? "Apartment fetching is busy right now. Wait a moment, then try again." : response.status >= 500 ? "The apartment detail service is temporarily unavailable. Please try again later." : "Airbnb details could not be fetched. Check that this is a public apartment page, or try another full listing link." };
   }
   const payload = await response.json() as { success?: boolean; error?: string; json?: unknown; data?: { json?: unknown; metadata?: { statusCode?: number } }; metadata?: { statusCode?: number } };
   const status = payload.data?.metadata?.statusCode ?? payload.metadata?.statusCode;
   if (payload.success === false || (status && status >= 400)) {
     console.error("Airbnb detail provider returned an unavailable page", payload.error, status);
-    return { ok: false as const, error: "Airbnb did not make this apartment’s details available. Try another full listing link." };
+    return { ok: false as const, retryable: true, error: "Airbnb did not make this apartment’s details available. Check that the page is public, try again, or use another full listing link." };
   }
   const parsed = airbnbDetailsSchema.safeParse(payload.data?.json ?? payload.json);
-  if (!parsed.success) return { ok: false as const, error: "We couldn’t read apartment details from this link. Try another full Airbnb listing link." };
+  if (!parsed.success) return { ok: false as const, retryable: true, error: "We couldn’t read apartment details from this link. The page may be blocked or unavailable. Try again, or copy another full Airbnb apartment link." };
   return { ok: true as const, details: parsed.data };
 }

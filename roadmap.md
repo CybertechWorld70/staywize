@@ -3,9 +3,10 @@
 - [x] Publish
 - [x] Guest Airbnb link lookup and participating-listing booking
 - [x] Verify real Airbnb fetching, public desktop/mobile form, and booking-rule tests
-- [ ] Signed-in guest lookup and host-link end-to-end check (waiting on user preview sign-in)
+- [x] Signed-in guest lookup and host-link end-to-end check
 - [x] Request publication of Airbnb lookup update to staywize.lovable.app
 - [ ] Later: Paystack, Termii, WhatsApp keys (waiting on user)
-- [ ] Host Airbnb AI description drafting and review
-- [ ] Guest confirmation of dates, price and availability before imported-listing booking
-- [ ] Clear Airbnb lookup errors and retry options
+- [x] Host Airbnb AI description drafting and review
+- [x] Guest confirmation of dates, price and availability before imported-listing booking
+- [x] Clear Airbnb lookup errors and retry options
+- [ ] Compare AirROI, Mashvisor, Data Crawler, Apify and RapidAPI; implement the best-fitting connected listing provider
