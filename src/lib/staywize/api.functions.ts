@@ -173,7 +173,7 @@ export const getListing = createServerFn({ method: "GET" })
 export const lookupAirbnb = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: { url: string }) => z.object({ url: z.string().max(2000) }).parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const link = parseAirbnbLink(data.url);
     if (!link) return { ok: false as const, retryable: false, error: "Paste the full Airbnb apartment page link: https://www.airbnb.com/rooms/123456. Open short sharing links in Airbnb first, then copy the full address." };
     const { data: row, error } = await publicDb().from("listings").select(`${LISTING_COLS},status`).eq("airbnb_room_id", link.roomId).maybeSingle();
@@ -184,9 +184,16 @@ export const lookupAirbnb = createServerFn({ method: "POST" })
       return { ok: true as const, url: link.url, listing, details: { title: listing.title, description: listing.blurb, location: `${listing.area}, ${listing.city}`, guests: listing.capacity, bedrooms: listing.bedrooms, amenities: [] as string[] } };
     }
     const gatewayKey = process.env["LOVABLE_API_KEY"];
-    const connectionKey = process.env["FIRECRAWL_API_KEY"];
+    const connectionKey = process.env["APIFY_API_KEY"] || process.env["FIRECRAWL_API_KEY"];
     if (!gatewayKey || !connectionKey) return { ok: false as const, error: "Apartment detail fetching is not connected yet." };
     try {
+      const apifyKey = process.env["APIFY_API_KEY"];
+      if (apifyKey) {
+        const { importApifyDetails } = await import("./apify.server");
+        const imported = await importApifyDetails(await admin(), context.userId, link.url, gatewayKey, apifyKey);
+        if (!imported.ok) return imported;
+        return { ok: true as const, url: link.url, listing: null, details: imported.details };
+      }
       const { fetchAirbnbDetails } = await import("./airbnb.server");
       const result = await fetchAirbnbDetails(link.url, gatewayKey, connectionKey);
       if (!result.ok) return result;
@@ -233,11 +240,13 @@ export const draftHostDescription = createServerFn({ method: "POST" })
     const { data: blocked, error: stateError } = await u.db.from("ai_feature_state").select("status,message").eq("feature", "host-description").maybeSingle();
     if (stateError) return { ok: false as const, error: "AI drafting is unavailable right now." };
     if (blocked && !(blocked.status === 402 && data.resume)) return { ok: false as const, error: blocked.message, paused: true, resumable: blocked.status === 402 };
-    const key = process.env["LOVABLE_API_KEY"], connectionKey = process.env["FIRECRAWL_API_KEY"];
+    const key = process.env["LOVABLE_API_KEY"], connectionKey = process.env["APIFY_API_KEY"] || process.env["FIRECRAWL_API_KEY"];
     if (!key || !connectionKey) return { ok: false as const, error: "Apartment description drafting is not connected yet." };
     try {
-      const { fetchAirbnbDetails } = await import("./airbnb.server");
-      const fetched = await fetchAirbnbDetails(link.url, key, connectionKey);
+      const apifyKey = process.env["APIFY_API_KEY"];
+      const fetched = apifyKey
+        ? await (await import("./apify.server")).importApifyDetails(u.db, context.userId, link.url, key, apifyKey)
+        : await (await import("./airbnb.server")).fetchAirbnbDetails(link.url, key, connectionKey);
       if (!fetched.ok) return fetched;
       const { draftDescription } = await import("./description.server");
       const result = await draftDescription(fetched.details, key);
@@ -329,7 +338,7 @@ export const placeBid = createServerFn({ method: "POST" })
     const exp = { accepted: HOLD, countered: COUNTER, pending_host: REVIEW, declined: 0 }[d.outcome];
     const { data: ins } = await db.from("bids").insert({
       guest_id: u.id, listing_id: l.id, policy_version: pol.version, check_in: data.check_in, check_out: data.check_out, guests: data.guests,
-      bid: d.clampedToList ? l.list_price : price, status: d.outcome, price: d.agreedPrice ?? price, round: parent ? parent.round + 1 : 1, parent: parent?.id ?? null, requires_host_confirmation: !!l.airbnb_room_id || !!parent?.requires_host_confirmation,
+      bid: d.clampedToList ? (d.agreedPrice ?? price) : price, status: d.outcome, price: d.agreedPrice ?? price, round: parent ? parent.round + 1 : 1, parent: parent?.id ?? null, requires_host_confirmation: !!l.airbnb_room_id || !!parent?.requires_host_confirmation,
       thread: parent?.thread ?? null, expires: inSecs(exp),
     }).select("*").single();
     let b = ins as BidRow;

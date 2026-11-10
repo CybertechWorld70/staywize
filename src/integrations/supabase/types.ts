@@ -35,6 +35,42 @@ export type Database = {
         }
         Relationships: []
       }
+      airbnb_import_jobs: {
+        Row: {
+          created_at: string
+          dataset_id: string | null
+          details: Json | null
+          error_message: string | null
+          id: string
+          run_id: string | null
+          status: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dataset_id?: string | null
+          details?: Json | null
+          error_message?: string | null
+          id?: string
+          run_id?: string | null
+          status?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dataset_id?: string | null
+          details?: Json | null
+          error_message?: string | null
+          id?: string
+          run_id?: string | null
+          status?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       bids: {
         Row: {
           bid: number

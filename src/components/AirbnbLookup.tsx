@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/staywize/auth";
 import { fieldCls, N, Notice } from "@/lib/staywize/ui";
 import type { TripSearch } from "@/lib/staywize/search";
 import { parseAirbnbLink } from "@/lib/staywize/airbnb";
+import { waitForApartment } from "@/lib/staywize/import-poll";
 
 export function AirbnbLookup({ search }: { search: TripSearch }) {
   const { signedIn, ready } = useAuth();
@@ -21,7 +22,7 @@ export function AirbnbLookup({ search }: { search: TripSearch }) {
     event?.preventDefault(); setError(""); setResult(null); setRetryable(false);
     if (!parseAirbnbLink(url)) { setError("This is not a full Airbnb apartment link. Open the apartment in Airbnb and copy its full https://www.airbnb.com/rooms/ address; short sharing links are not supported."); return; }
     setBusy(true);
-    try { const value = await lookup({ data: { url } }); if (!value.ok) { setError(value.error); setRetryable(!("retryable" in value) || value.retryable !== false); } else setResult(value); }
+    try { const value = await waitForApartment(() => lookup({ data: { url } })); if (!value.ok) { setError("pending" in value && value.pending ? "Apartment details are still being fetched. Try again to check the same import’s progress." : value.error); setRetryable(!("retryable" in value) || value.retryable !== false); } else setResult(value); }
     catch { setError("We couldn’t fetch this apartment. Your link is kept below—try again, or check that the apartment page is still public on Airbnb."); setRetryable(true); }
     finally { setBusy(false); }
   }
