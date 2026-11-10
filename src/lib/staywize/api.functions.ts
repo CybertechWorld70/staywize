@@ -338,7 +338,7 @@ export const placeBid = createServerFn({ method: "POST" })
     const exp = { accepted: HOLD, countered: COUNTER, pending_host: REVIEW, declined: 0 }[d.outcome];
     const { data: ins } = await db.from("bids").insert({
       guest_id: u.id, listing_id: l.id, policy_version: pol.version, check_in: data.check_in, check_out: data.check_out, guests: data.guests,
-      bid: d.clampedToList ? l.list_price : price, status: d.outcome, price: d.agreedPrice ?? price, round: parent ? parent.round + 1 : 1, parent: parent?.id ?? null, requires_host_confirmation: !!l.airbnb_room_id || !!parent?.requires_host_confirmation,
+      bid: d.clampedToList ? (d.agreedPrice ?? price) : price, status: d.outcome, price: d.agreedPrice ?? price, round: parent ? parent.round + 1 : 1, parent: parent?.id ?? null, requires_host_confirmation: !!l.airbnb_room_id || !!parent?.requires_host_confirmation,
       thread: parent?.thread ?? null, expires: inSecs(exp),
     }).select("*").single();
     let b = ins as BidRow;
