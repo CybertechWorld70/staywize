@@ -36,6 +36,13 @@
       "when": 1794214708304,
       "tag": "0004_airbnb_confirmation_and_ai_access",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794305110247,
+      "tag": "0005_airbnb_import_jobs",
+      "breakpoints": true
     }
   ]
 }
