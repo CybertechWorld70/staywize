@@ -49,12 +49,13 @@ function HostPage() {
         <Card key={b.id}>
           <Tile><b>Answer within</b><Countdown end={b.expires} /></Tile>
           <b>{b.title}</b>
+          {b.requires_host_confirmation && <p className="text-sm font-semibold text-primary">Airbnb stay confirmation: verify dates, availability and price</p>}
           <span className="text-xs text-muted-foreground">{b.check_in} to {b.check_out} · {b.nights} nights · {b.guests} guests · {b.guest_first}</span>
           <Row a="Guest bid" b={<b className="text-xl">{N(b.bid)}</b>} />
           <Row a="Your list price" b={N(b.list_price)} />
           <Row a="Your lowest price" b={N(b.floor)} />
           <Row a="You receive after 8% fee" b={<b>{N(b.payout)}</b>} />
-          <Button size="block" onClick={() => act(b.id, "accept")}>Accept {N(b.bid)}</Button>
+          <Button size="block" onClick={() => act(b.id, "accept")}>{b.requires_host_confirmation ? "Confirm availability and" : "Accept"} {N(b.bid)}</Button>
           <Button variant="outline" size="block" onClick={() => act(b.id, "counter")}>Counter</Button>
           <Button variant="outline" size="block" onClick={() => act(b.id, "decline")}>Decline</Button>
         </Card>

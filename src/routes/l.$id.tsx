@@ -49,7 +49,7 @@ function ListingPage() {
       </div>
       <p className="text-xs text-muted-foreground"><b>Cancellation:</b> {CANCEL[l.cancel]}</p>
       {l.available ? (l.accepts_bids && (
-        <Link to="/bid/$id" params={{ id }} search={{ ci: s.ci, co: s.co, g: s.g }} className={buttonVariants({ size: "block" })}>Name your price</Link>
+        <Link to="/bid/$id" params={{ id }} search={{ ci: s.ci, co: s.co, g: s.g }} className={buttonVariants({ size: "block" })}>{l.airbnb_room_id ? "Confirm dates and price with host" : "Name your price"}</Link>
       )) : <Notice tone="error">Not available for those dates.</Notice>}
     </>
   );
