@@ -39,6 +39,7 @@ function BidPage() {
   const { data: l } = useSuspenseQuery(listingQuery(+id));
   const [ci, setCi] = useState(s.ci);
   const [co, setCo] = useState(s.co);
+  const [guests, setGuests] = useState(s.g);
   const [price, setPrice] = useState(search.price ?? 0);
   const [busy, setBusy] = useState(false);
   const [serverErr, setServerErr] = useState("");
@@ -59,7 +60,7 @@ function BidPage() {
     setBusy(true);
     setServerErr("");
     let r;
-    try { r = await sendBid({ data: { listing_id: +id, check_in: ci, check_out: co, guests: s.g, price, parent: search.parent } }); }
+    try { r = await sendBid({ data: { listing_id: +id, check_in: ci, check_out: co, guests, price, parent: search.parent } }); }
     catch { setBusy(false); setServerErr("Your request could not be sent. Please try again."); return; }
     if (!r.ok) { setBusy(false); setServerErr(errMsg(r)); return; }
     nav({ to: "/b/$id", params: { id: String(r.bid.id) } });
@@ -77,6 +78,7 @@ function BidPage() {
           <input id="co" type="date" className={fieldCls} value={co} onChange={(e) => setCo(e.target.value)} /></div>
       </div>
       {l.airbnb_room_id && <p className="text-sm text-muted-foreground">The host must confirm these dates, your price and availability before you can pay.</p>}
+      {l.airbnb_room_id && <><label className={labelCls} htmlFor="guest-count">Guests</label><input id="guest-count" type="number" min={1} max={l.capacity} className={fieldCls} value={guests} onChange={(e) => setGuests(Number(e.target.value))} /></>}
       <label className={labelCls} htmlFor="pr">Your price per night</label>
       <input id="pr" className={`${fieldCls} h-[52px] text-[22px] font-bold`} inputMode="numeric" autoComplete="off" placeholder="₦"
         value={fmtInput(price)} onChange={(e) => setPrice(Number(e.target.value.replace(/\D/g, "").slice(0, 7)) || 0)} />
