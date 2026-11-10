@@ -5,6 +5,7 @@ import { Link2, Save, Sparkles, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { hostListings, linkHostAirbnb, draftHostDescription, saveHostDescription } from "@/lib/staywize/api.functions";
 import { fieldCls } from "@/lib/staywize/ui";
+import { waitForApartment } from "@/lib/staywize/import-poll";
 
 export function HostAirbnbLinks({ enabled }: { enabled: boolean }) {
   const query = useQuery({ queryKey: ["host-listings"], queryFn: () => hostListings(), enabled });
@@ -23,7 +24,7 @@ function HostLink({ listing }: { listing: { id: number; title: string; airbnb_ro
   async function generate(resume = false) {
     setBusy(true); setMessage("");
     try {
-      const result = await draft({ data: { id: listing.id, url, resume } });
+      const result = await waitForApartment(() => draft({ data: { id: listing.id, url, resume } }));
       if (result.ok) { setDescription(result.description); setResumable(false); }
       else { setMessage(result.error); setResumable("resumable" in result && result.resumable === true); }
     } catch { setMessage("The description could not be drafted. Please try again later."); }
