@@ -9,7 +9,7 @@ import { fieldCls } from "@/lib/staywize/ui";
 export function HostAirbnbLinks({ enabled }: { enabled: boolean }) {
   const query = useQuery({ queryKey: ["host-listings"], queryFn: () => hostListings(), enabled });
   if (!enabled) return null;
-  return <section className="flex flex-col gap-4 border-t pt-6"><h2 className="flex items-center gap-2 text-xl font-bold"><Link2 className="size-5" />Your Airbnb links</h2>{query.isError ? <p role="alert">Your apartments could not be loaded.</p> : query.data?.map((listing) => <HostLink key={`${listing.id}-${listing.airbnb_room_id}`} listing={listing} />)}</section>;
+  return <section className="flex flex-col gap-4 border-t pt-6"><h2 className="flex items-center gap-2 text-xl font-bold"><Link2 className="size-5" />Your Airbnb links</h2>{query.isError ? <p role="alert">Your apartments could not be loaded.</p> : query.data?.map((listing) => <HostLink key={listing.id} listing={listing} />)}</section>;
 }
 function HostLink({ listing }: { listing: { id: number; title: string; airbnb_room_id: string | null; blurb: string } }) {
   const [url, setUrl] = useState(listing.airbnb_room_id ? `https://www.airbnb.com/rooms/${listing.airbnb_room_id}` : "");
