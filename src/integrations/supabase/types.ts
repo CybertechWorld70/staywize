@@ -21,6 +21,7 @@ export type Database = {
           status: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           feature: string
           message: string
@@ -47,6 +48,7 @@ export type Database = {
           url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dataset_id?: string | null
@@ -90,6 +92,7 @@ export type Database = {
           status: string
           thread: number | null
         }
+        ComputedFields: never
         Insert: {
           bid: number
           check_in: string
@@ -156,6 +159,7 @@ export type Database = {
           status: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           bid_id: number
           cancel: string
@@ -207,6 +211,7 @@ export type Database = {
           price: number | null
           reasons: Json | null
         }
+        ComputedFields: never
         Insert: {
           audit?: Json | null
           bid_id: number
@@ -237,6 +242,7 @@ export type Database = {
           expires: string
           listing_id: number
         }
+        ComputedFields: never
         Insert: {
           bid_id: number
           check_in: string
@@ -259,6 +265,7 @@ export type Database = {
           phone: string
           recipient_code: string | null
         }
+        ComputedFields: never
         Insert: {
           account_name?: string | null
           phone: string
@@ -281,6 +288,7 @@ export type Database = {
           ref: string
           txn: string
         }
+        ComputedFields: never
         Insert: {
           account: string
           amount: number
@@ -318,6 +326,7 @@ export type Database = {
           status: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           airbnb_room_id?: string | null
           area: string
@@ -361,6 +370,7 @@ export type Database = {
           sent: string
           tries: number
         }
+        ComputedFields: never
         Insert: {
           exp: string
           h: string
@@ -390,6 +400,7 @@ export type Database = {
           ref: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           bid_id?: number | null
@@ -421,6 +432,7 @@ export type Database = {
           scheduled: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           booking_id: number
@@ -449,6 +461,7 @@ export type Database = {
           review_wide: boolean
           version: number
         }
+        ComputedFields: never
         Insert: {
           auto_accept?: boolean
           auto_counter?: boolean
@@ -484,6 +497,7 @@ export type Database = {
           name: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
