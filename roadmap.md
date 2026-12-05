@@ -9,4 +9,4 @@
 - [x] Host Airbnb AI description drafting and review
 - [x] Guest confirmation of dates, price and availability before imported-listing booking
 - [x] Clear Airbnb lookup errors and retry options
-- [ ] Compare AirROI, Mashvisor, Data Crawler, Apify and RapidAPI; implement the best-fitting connected listing provider
+- [x] Compare AirROI, Mashvisor, Data Crawler, Apify and RapidAPI; implement the best-fitting connected listing provider
