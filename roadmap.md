@@ -10,3 +10,4 @@
 - [x] Guest confirmation of dates, price and availability before imported-listing booking
 - [x] Clear Airbnb lookup errors and retry options
 - [x] Compare AirROI, Mashvisor, Data Crawler, Apify and RapidAPI; implement the best-fitting connected listing provider
+- [ ] Host dashboard for listing management, pending booking requests, and guest replies
