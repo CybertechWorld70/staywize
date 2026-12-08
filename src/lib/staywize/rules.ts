@@ -70,6 +70,11 @@ export function validatePolicy(policy: PricingPolicy): string[] {
   return e;
 }
 
+export function isHostListPriceAllowed(listPriceKobo: number, floorKobo: number): boolean {
+  return Number.isSafeInteger(listPriceKobo) && Number.isSafeInteger(floorKobo) &&
+    listPriceKobo >= PLATFORM_MIN_FLOOR && listPriceKobo >= floorKobo;
+}
+
 export function totalDiscountPct(policy: PricingPolicy, bid: Bid): number {
   const p = full(policy);
   const n = nightsOf(bid.checkIn, bid.checkOut);

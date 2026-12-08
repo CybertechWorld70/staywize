@@ -21,7 +21,7 @@ function SideNav() {
       <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Your next getaway</p>
       <Link to="/" className={navCls} activeOptions={{ exact: true }}><Search className="size-4" />Find stays</Link>
       <Link to={signedIn ? "/trips" : "/login"} className={navCls}><MessagesSquare className="size-4" />My trips & offers</Link>
-      {user?.is_host && <Link to="/host" className={navCls}><Home className="size-4" />Host inbox</Link>}
+      {user?.is_host && <Link to="/host" className={navCls}><Home className="size-4" />Host dashboard</Link>}
       <Link to={signedIn ? "/trips" : "/login"} className={navCls}><UserRound className="size-4" />My account</Link>
     </nav>
   );

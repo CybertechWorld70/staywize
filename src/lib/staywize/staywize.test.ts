@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { breakdown, fmt, intlCardFee, naira, roundUpTo } from "./money";
-import { decide, guestView, type Bid, type PricingPolicy } from "./rules";
+import { decide, guestView, isHostListPriceAllowed, type Bid, type PricingPolicy } from "./rules";
 
 const TODAY = "2026-10-28";
 const bid = (price: number, nights = 3, kw: Partial<Bid> = {}): Bid => ({
@@ -35,6 +35,14 @@ describe("money", () => {
 });
 
 describe("rules", () => {
+  it("keeps host list prices at or above the configured minimum", () => {
+    expect(isHostListPriceAllowed(naira(120_000), naira(120_000))).toBe(true);
+    expect(isHostListPriceAllowed(naira(119_999), naira(120_000))).toBe(false);
+  });
+  it("keeps host list prices at or above the platform minimum", () => {
+    expect(isHostListPriceAllowed(naira(20_000), 0)).toBe(true);
+    expect(isHostListPriceAllowed(naira(19_999), 0)).toBe(false);
+  });
   it("Airbnb-linked stays wait for host confirmation even at list price", () => {
     const d = decide(PRD, bid(120_000, 3, { requiresHostConfirmation: true }));
     expect([d.outcome, d.agreedPrice]).toEqual(["pending_host", naira(120_000)]);

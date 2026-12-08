@@ -6,7 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { breakdown, intlCardFee, naira } from "./money";
-import { decide, nightsOf } from "./rules";
+import { decide, isHostListPriceAllowed, nightsOf } from "./rules";
 import { linkedLiveListing, parseAirbnbLink } from "./airbnb";
 
 // Demo switches (server-only env). Default on, like the original: turn off only after providers work live.
@@ -209,9 +209,59 @@ export const hostListings = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const u = await caller(context.userId);
     if (!u?.isHost) return [];
-    const { data, error } = await u.db.from("listings").select("id,title,airbnb_room_id,blurb").eq("host_phone", u.phone).order("id");
+    const { data, error } = await u.db.from("listings")
+      .select("id,title,area,city,bedrooms,capacity,list_price,paused,blurb,airbnb_room_id,pricing_policies(floor)")
+      .eq("host_phone", u.phone).order("id");
     if (error) throw new Error("Could not load your apartments");
-    return data ?? [];
+    return (data ?? []).map(({ pricing_policies, ...listing }) => {
+      const policy = Array.isArray(pricing_policies) ? pricing_policies[0] : pricing_policies;
+      return { ...listing, floor: policy?.floor ?? 0 };
+    });
+  });
+
+export type HostListing = {
+  id: number;
+  title: string;
+  area: string;
+  city: string;
+  bedrooms: number;
+  capacity: number;
+  list_price: number;
+  paused: boolean;
+  blurb: string;
+  airbnb_room_id: string | null;
+  floor: number;
+};
+
+export const updateHostListing = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: number; title: string; blurb: string; price_naira: number; paused: boolean }) =>
+    z.object({
+      id: z.number().int().positive(),
+      title: z.string().trim().min(2).max(120),
+      blurb: z.string().max(5000),
+      price_naira: z.number().int().min(20_000).max(100_000_000),
+      paused: z.boolean(),
+    }).parse(d))
+  .handler(async ({ data, context }) => {
+    const u = await caller(context.userId);
+    if (!u?.isHost) return fail("host_only");
+    const { data: listing, error: readError } = await u.db.from("listings")
+      .select("id,pricing_policies(floor)")
+      .eq("id", data.id).eq("host_phone", u.phone).maybeSingle();
+    if (readError) return fail("listing_update_failed");
+    if (!listing) return fail("listing_not_found");
+    const policy = Array.isArray(listing.pricing_policies) ? listing.pricing_policies[0] : listing.pricing_policies;
+    const price = naira(data.price_naira);
+    if (!isHostListPriceAllowed(price, policy?.floor ?? 0)) return fail("listing_price_below_floor");
+    const { data: updated, error } = await u.db.from("listings").update({
+      title: data.title,
+      blurb: data.blurb.trim(),
+      list_price: price,
+      paused: data.paused,
+    }).eq("id", data.id).eq("host_phone", u.phone).select("id").maybeSingle();
+    if (error || !updated) return fail("listing_update_failed");
+    return { ok: true as const };
   });
 
 export const linkHostAirbnb = createServerFn({ method: "POST" })

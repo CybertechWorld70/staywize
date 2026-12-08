@@ -19,3 +19,4 @@
 - Airbnb-linked listings require explicit host review through the existing bid/hold flow; enforce this in the rules engine and server, not guest input, to prevent bypassing confirmation.
 - AI descriptions use server-only Responses helpers and fetched details, with host ownership verified in api.functions.ts; drafts never alter links or listing copy until the host saves, and durable provider denials stop new calls.
 - Airbnb detail imports use the connected Apify URL-details Actor when configured, otherwise Firecrawl; private per-user jobs cache safe facts and poll existing runs so refreshes never restart paid fetches. Never fall back after a provider denial or failure.
+- Host dashboard listing controls live in `src/components/HostListingManager.tsx`; every write stays in `api.functions.ts` and rechecks the verified host’s listing ownership.
